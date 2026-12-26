@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="dark" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WAYPOINT — Student Talent & Paid Project Marketplace</title>
+    <meta
+      name="description"
+      content="Discover paid projects, work with real businesses, build your portfolio, and turn your skills into professional experience."
+    />
+    <meta property="og:title" content="WAYPOINT — Student Talent & Paid Project Marketplace" />
+    <meta
+      property="og:description"
+      content="Find Your Direction. Build Your Future. Connect student talent with businesses for real paid projects."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('waypoint_theme_v1') || 'dark';
+          if (t !== 'dark' && t !== 'brown' && t !== 'sage') t = 'dark';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', t);
+          if (t === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

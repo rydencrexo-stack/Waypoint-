@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private authenticated user account metadata and PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "countryCode": { "type": "string", "maxLength": 12 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "business", "admin"] },
+        "onboardingStatus": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "onboardingStep": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "avatarUrl": { "type": "string", "maxLength": 1000 },
+        "emailVerified": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "role", "onboardingStatus", "status"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Public student talent portfolio (no private PII like email or phone).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "college": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 140 },
+        "educationLevel": { "type": "string", "maxLength": 80 },
+        "specialisation": { "type": "string", "maxLength": 120 },
+        "academicYear": { "type": "string", "maxLength": 60 },
+        "graduationYear": { "type": "string", "maxLength": 20 },
+        "skills": { "type": "array" },
+        "verifiedSkills": { "type": "array" },
+        "interests": { "type": "array" },
+        "preferredCategories": { "type": "array" },
+        "expectedBudgetMin": { "type": "number" },
+        "expectedBudgetMax": { "type": "number" },
+        "experienceLevel": { "type": "string", "maxLength": 80 },
+        "portfolioTypes": { "type": "array" },
+        "portfolioLinks": { "type": "object" },
+        "portfolioProjects": { "type": "array" },
+        "workPreference": { "type": "string", "maxLength": 40 },
+        "availability": { "type": "string", "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 1500 },
+        "avatarUrl": { "type": "string", "maxLength": 1000 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "completedProjects": { "type": "number" },
+        "onTimeRate": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "reputationScore": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "onboardingStatus": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "visibility": { "type": "object" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "fullName", "onboardingStatus"]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Public business profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "industry": { "type": "string", "maxLength": 100 },
+        "website": { "type": "string", "maxLength": 240 },
+        "location": { "type": "string", "maxLength": 140 },
+        "contactPerson": { "type": "string", "maxLength": 120 },
+        "talentTypes": { "type": "array" },
+        "orgSize": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "onboardingStatus": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "businessName", "onboardingStatus"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Paid marketplace project brief supporting fixed/negotiable pricing, open bidding, and multi-student teams.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "businessVerified": { "type": "boolean" },
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "requiredSkills": { "type": "array" },
+        "experienceLevel": { "type": "string", "maxLength": 80 },
+        "budget": { "type": "number" },
+        "budgetMax": { "type": "number" },
+        "budgetType": { "type": "string", "enum": ["fixed", "negotiable"] },
+        "biddingEnabled": { "type": "boolean" },
+        "location": { "type": "string", "maxLength": 140 },
+        "duration": { "type": "string", "maxLength": 60 },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "workMode": { "type": "string", "enum": ["remote", "onsite", "hybrid"] },
+        "deliverables": { "type": "array" },
+        "studentsRequired": { "type": "number" },
+        "teamRoles": { "type": "array" },
+        "isTeamProject": { "type": "boolean" },
+        "applicantsCount": { "type": "number" },
+        "bidsCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "open", "in_progress", "completed", "rejected", "closed"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "title", "category", "budget", "status"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Student project application / bid.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "proposal": { "type": "string", "maxLength": 2500 },
+        "proposedPrice": { "type": "number" },
+        "estimatedDays": { "type": "number" },
+        "roleName": { "type": "string", "maxLength": 100 },
+        "isBid": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "shortlisted", "negotiating", "accepted", "rejected", "withdrawn"] }
+      },
+      "required": ["projectId", "studentId", "businessId", "proposal", "status"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Active project workspace binding hired student(s) and business.",
+      "type": "object",
+      "required": ["projectId", "studentId", "businessId", "agreedBudget", "status"]
+    },
+    "Milestone": {
+      "title": "Milestone",
+      "description": "Individual milestone linked to an assignment with strict state transitions.",
+      "type": "object",
+      "required": ["assignmentId", "projectId", "studentId", "businessId", "title", "amount", "status"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Deliverable submission record linked to a milestone.",
+      "type": "object",
+      "required": ["assignmentId", "milestoneId", "studentId", "businessId", "note"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct or project-linked real-time conversation between authorized participants.",
+      "type": "object",
+      "required": ["participantIds", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Real-time message inside a conversation with optional Storage attachment.",
+      "type": "object",
+      "required": ["conversationId", "senderId", "text"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Scoped real-time notification with sender integrity check.",
+      "type": "object",
+      "required": ["userId", "senderId", "title", "message", "read"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Recorded milestone payment ledger entry (never faked as gateway-settled).",
+      "type": "object",
+      "required": ["assignmentId", "studentId", "businessId", "amount", "status"]
+    },
+    "Withdrawal": {
+      "title": "Withdrawal",
+      "description": "Student payout withdrawal request awaiting real payout integration/admin approval.",
+      "type": "object",
+      "required": ["studentId", "amount", "method", "status"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Invoice / receipt linked to an actual recorded transaction.",
+      "type": "object",
+      "required": ["invoiceNumber", "transactionId", "studentId", "businessId", "amount", "status"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified two-way post-completion review (duplicate prevented via deterministic ID).",
+      "type": "object",
+      "required": ["assignmentId", "reviewerId", "revieweeId", "rating", "comment"]
+    },
+    "Dispute": {
+      "title": "Dispute",
+      "description": "Escrow/scope dispute linked to an assignment.",
+      "type": "object",
+      "required": ["assignmentId", "reporterId", "studentId", "businessId", "category", "status"]
+    },
+    "SavedStudent": {
+      "title": "SavedStudent",
+      "description": "Business-private bookmarked student record.",
+      "type": "object",
+      "required": ["businessId", "studentId"]
+    },
+    "TalentCollection": {
+      "title": "TalentCollection",
+      "description": "Business-private custom talent collection.",
+      "type": "object",
+      "required": ["businessId", "name"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "User/project/message/review moderation report.",
+      "type": "object",
+      "required": ["reporterId", "targetType", "targetId", "reason", "status"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User block entry preventing direct messaging.",
+      "type": "object",
+      "required": ["blockerId", "blockedId"]
+    },
+    "VerificationRequest": {
+      "title": "VerificationRequest",
+      "description": "Student/business identity verification request with optional uploaded document URL.",
+      "type": "object",
+      "required": ["userId", "role", "status"]
+    },
+    "SkillAssessment": {
+      "title": "SkillAssessment",
+      "description": "Completed skill assessment attempt & badge record.",
+      "type": "object",
+      "required": ["userId", "skill", "score", "passed"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Earned platform achievement unlocked through genuine milestones.",
+      "type": "object",
+      "required": ["userId", "badgeKey", "title"]
+    },
+    "Reputation": {
+      "title": "Reputation",
+      "description": "Transparent calculated reputation breakdown.",
+      "type": "object",
+      "required": ["userId", "overallScore"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Genuine contribution activity event for the GitHub-style heatmap and audit timeline.",
+      "type": "object",
+      "required": ["userId", "type", "visibility", "validContribution", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": { "schema": "User", "description": "Console-managed administrator UID allowlist." },
+    "/users/{userId}": { "schema": "User", "description": "Private user account records." },
+    "/studentProfiles/{userId}": { "schema": "StudentProfile", "description": "Public student profiles and portfolios." },
+    "/businessProfiles/{userId}": { "schema": "BusinessProfile", "description": "Public business profiles." },
+    "/projects/{projectId}": { "schema": "Project", "description": "Marketplace projects." },
+    "/applications/{applicationId}": { "schema": "Application", "description": "Applications and open bids." },
+    "/assignments/{assignmentId}": { "schema": "Assignment", "description": "Shared project workspaces." },
+    "/milestones/{milestoneId}": { "schema": "Milestone", "description": "Normalized milestone documents with strict authorization." },
+    "/submissions/{submissionId}": { "schema": "Submission", "description": "Deliverable submissions for milestones." },
+    "/conversations/{conversationId}": { "schema": "Conversation", "description": "Real-time direct and project conversations." },
+    "/messages/{messageId}": { "schema": "Message", "description": "Real-time messages scoped to conversation participants." },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "Scoped real-time notifications." },
+    "/transactions/{transactionId}": { "schema": "Transaction", "description": "Recorded milestone payment transactions." },
+    "/withdrawals/{withdrawalId}": { "schema": "Withdrawal", "description": "Student withdrawal requests." },
+    "/invoices/{invoiceId}": { "schema": "Invoice", "description": "Invoices and payment receipts." },
+    "/reviews/{reviewId}": { "schema": "Review", "description": "Two-way verified project reviews." },
+    "/disputes/{disputeId}": { "schema": "Dispute", "description": "Workspace disputes for admin moderation." },
+    "/savedStudents/{savedId}": { "schema": "SavedStudent", "description": "Business-private saved student bookmarks." },
+    "/talentCollections/{collectionId}": { "schema": "TalentCollection", "description": "Business-private student collections." },
+    "/reports/{reportId}": { "schema": "Report", "description": "Safety/moderation reports." },
+    "/blockedUsers/{blockId}": { "schema": "BlockedUser", "description": "User block list." },
+    "/verificationRequests/{requestId}": { "schema": "VerificationRequest", "description": "Identity/business verification submissions." },
+    "/skillAssessments/{attemptId}": { "schema": "SkillAssessment", "description": "Skill verification assessment attempts." },
+    "/achievements/{achievementId}": { "schema": "Achievement", "description": "Earned badges and achievements." },
+    "/reputation/{userId}": { "schema": "Reputation", "description": "Calculated reputation breakdowns." },
+    "/activityLogs/{logId}": { "schema": "ActivityLog", "description": "Contribution heatmap and platform audit logs." }
+  }
+}

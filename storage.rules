@@ -1,0 +1,46 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email == 'atharva.main.co@gmail.com';
+    }
+    function isSafeSize(maxMB) {
+      return request.resource.size <= maxMB * 1024 * 1024;
+    }
+    function isAllowedDocType() {
+      return request.resource.contentType.matches('image/.*|application/pdf|text/plain|application/zip|application/vnd\\.openxmlformats-officedocument\\..*|video/mp4|video/webm');
+    }
+
+    // Avatars & logos
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == userId && isSafeSize(5)
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Private verification documents (owner + admin only)
+    match /verifications/{userId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId && isSafeSize(10) && isAllowedDocType();
+    }
+
+    // Milestone deliverable files
+    match /deliverables/{assignmentId}/{milestoneId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isSafeSize(25) && isAllowedDocType();
+    }
+
+    // Conversation attachments
+    match /messages/{conversationId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isSafeSize(15) && isAllowedDocType();
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
