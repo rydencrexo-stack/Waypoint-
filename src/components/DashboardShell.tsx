@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
   Check,
   ChevronRight,
@@ -10,6 +11,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  RefreshCw,
   Settings,
   User,
   UserCircle2,
@@ -54,8 +56,15 @@ export function DashboardShell({
   onLogout,
   children,
 }: DashboardShellProps) {
-  const { notifications, markNotificationRead, markAllNotificationsRead, isDemoMode } =
-    useWaypoint();
+  const {
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    connectionStatus,
+    dbError,
+    retrySync,
+    clearDbError,
+  } = useWaypoint();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -297,10 +306,7 @@ export function DashboardShell({
             />
             <div className={cn('min-w-0 flex-1', sidebarCollapsed && 'lg:hidden')}>
               <p className="text-xs font-semibold text-foreground truncate">{user.displayName}</p>
-              <p className="text-[11px] text-subtle-foreground truncate">
-                {roleLabel}
-                {isDemoMode ? ' · Demo' : ''}
-              </p>
+              <p className="text-[11px] text-subtle-foreground truncate">{roleLabel}</p>
             </div>
           </button>
         </div>
@@ -566,7 +572,37 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 lg:p-5 lg:pb-6 max-w-[1400px] w-full mx-auto wp-fade-up">
+        <main className="flex-1 p-4 pb-24 lg:p-5 lg:pb-6 max-w-[1400px] w-full mx-auto wp-fade-up space-y-4">
+          {(dbError || (connectionStatus.checked && !connectionStatus.connected)) && (
+            <div className="rounded-2xl border border-destructive-border bg-destructive-bg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-destructive">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span className="break-words">
+                  {dbError || connectionStatus.message}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={retrySync}
+                  className="inline-flex items-center gap-1 rounded-full border border-destructive-border px-2.5 py-1 text-[11px] font-medium hover:bg-destructive/10 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Retry
+                </button>
+                {dbError && (
+                  <button
+                    type="button"
+                    onClick={clearDbError}
+                    className="p-1 hover:opacity-75 cursor-pointer"
+                    aria-label="Dismiss error"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

@@ -19,17 +19,38 @@ export type ApplicationStatus =
   | 'submitted'
   | 'under_review'
   | 'shortlisted'
+  | 'negotiating'
   | 'accepted'
   | 'rejected'
   | 'withdrawn';
 
-export type AssignmentStatus = 'active' | 'completed' | 'disputed';
+export type AssignmentStatus = 'active' | 'completed' | 'disputed' | 'cancelled';
 
-export type MilestoneStatus = 'pending' | 'in_progress' | 'submitted' | 'revision_requested' | 'approved';
+export type MilestoneStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'submitted'
+  | 'revision_requested'
+  | 'approved'
+  | 'completed';
 
-export type PaymentStatus = 'pending' | 'escrow' | 'completed' | 'refunded' | 'failed';
+export type PaymentStatus =
+  | 'pending'
+  | 'awaiting_gateway'
+  | 'escrow'
+  | 'completed'
+  | 'refunded'
+  | 'failed';
 
 export type DisputeStatus = 'open' | 'reviewing' | 'resolved';
+
+export interface NotificationPrefs {
+  emailApplications: boolean;
+  emailMessages: boolean;
+  emailMilestones: boolean;
+  emailDeadlines: boolean;
+  emailPayments: boolean;
+}
 
 export interface UserAccount {
   uid: string;
@@ -42,8 +63,10 @@ export interface UserAccount {
   onboardingStep: number;
   verified: boolean;
   status: AccountStatus;
-  isDemo?: boolean;
   avatarUrl?: string;
+  emailVerified?: boolean;
+  notificationPrefs?: NotificationPrefs;
+  lastSeenAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -56,8 +79,30 @@ export interface PortfolioLinks {
   other?: string;
 }
 
+export interface PortfolioProjectItem {
+  id: string;
+  title: string;
+  description: string;
+  role?: string;
+  skills: string[];
+  link?: string;
+  deliverableUrl?: string;
+  completedViaWaypoint?: boolean;
+  isPublic: boolean;
+  createdAt: string;
+}
+
+export interface StudentVisibilitySettings {
+  heatmapPublic: boolean;
+  portfolioPublic: boolean;
+  reviewsPublic: boolean;
+  earningsPrivate: boolean;
+}
+
 export interface StudentReview {
   id: string;
+  assignmentId?: string;
+  projectId?: string;
   businessName: string;
   projectTitle: string;
   rating: number;
@@ -68,28 +113,36 @@ export interface StudentReview {
 export interface StudentProfile {
   userId: string;
   fullName: string;
-  phone?: string;
-  countryCode?: string;
   college: string;
+  location?: string;
   educationLevel: string;
   specialisation: string;
   academicYear: string;
   graduationYear: string;
   skills: string[];
+  verifiedSkills?: string[];
+  interests?: string[];
+  preferredCategories?: string[];
+  expectedBudgetMin?: number;
+  expectedBudgetMax?: number;
   experienceLevel: string;
   portfolioTypes: string[];
   portfolioLinks: PortfolioLinks;
+  portfolioProjects?: PortfolioProjectItem[];
   workPreference: string;
   availability: string;
   bio: string;
   avatarUrl?: string;
   rating: number;
+  reviewCount?: number;
   completedProjects: number;
+  onTimeRate?: number;
   totalEarned: number;
+  reputationScore?: number;
   verified: boolean;
   status: AccountStatus;
   onboardingStatus: OnboardingStatus;
-  reviews: StudentReview[];
+  visibility?: StudentVisibilitySettings;
   createdAt: string;
   updatedAt: string;
 }
@@ -104,11 +157,24 @@ export interface BusinessProfile {
   talentTypes: string[];
   orgSize: string;
   description: string;
+  logoUrl?: string;
+  rating?: number;
+  reviewCount?: number;
   verified: boolean;
   status: AccountStatus;
   onboardingStatus: OnboardingStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ProjectRoleSlot {
+  id: string;
+  roleName: string;
+  description: string;
+  requiredSkills: string[];
+  budgetShare: number;
+  assignedStudentId?: string;
+  assignedStudentName?: string;
 }
 
 export interface Project {
@@ -120,16 +186,32 @@ export interface Project {
   category: string;
   description: string;
   requiredSkills: string[];
+  experienceLevel?: string;
   budget: number;
+  budgetMax?: number;
+  budgetType?: 'fixed' | 'negotiable';
+  biddingEnabled?: boolean;
+  location?: string;
   duration: string;
   deadline: string;
   workMode: WorkMode;
   deliverables: string[];
   studentsRequired: number;
+  teamRoles?: ProjectRoleSlot[];
+  isTeamProject?: boolean;
   applicantsCount: number;
+  bidsCount?: number;
   status: ProjectStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface BidHistoryEntry {
+  at: string;
+  actor: 'student' | 'business';
+  note: string;
+  proposedPrice?: number;
+  estimatedDays?: number;
 }
 
 export interface Application {
@@ -148,13 +230,30 @@ export interface Application {
   proposal: string;
   portfolioLink: string;
   estimatedDays: number;
+  proposedPrice?: number;
+  isBid?: boolean;
+  roleName?: string;
+  negotiationNote?: string;
+  bidHistory?: BidHistoryEntry[];
   status: ApplicationStatus;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface MilestoneHistoryEntry {
+  at: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  note?: string;
+}
+
 export interface Milestone {
   id: string;
+  assignmentId?: string;
+  projectId?: string;
+  studentId?: string;
+  businessId?: string;
   title: string;
   description: string;
   amount: number;
@@ -162,9 +261,28 @@ export interface Milestone {
   status: MilestoneStatus;
   submissionNote?: string;
   submissionLink?: string;
+  submissionFileUrl?: string;
+  submissionFileName?: string;
   revisionNote?: string;
+  history?: MilestoneHistoryEntry[];
   submittedAt?: string;
   approvedAt?: string;
+  completedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SubmissionRecord {
+  id: string;
+  assignmentId: string;
+  milestoneId: string;
+  studentId: string;
+  businessId: string;
+  note: string;
+  link?: string;
+  fileUrl?: string;
+  fileName?: string;
+  createdAt: string;
 }
 
 export interface ActivityEvent {
@@ -183,6 +301,8 @@ export interface Assignment {
   studentCollege: string;
   businessId: string;
   businessName: string;
+  roleName?: string;
+  teamMemberIds?: string[];
   agreedBudget: number;
   deadline: string;
   status: AssignmentStatus;
@@ -190,19 +310,37 @@ export interface Assignment {
   requirements: string;
   milestones: Milestone[];
   activities: ActivityEvent[];
+  completedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface Conversation {
+  id: string;
+  participantIds: string[];
+  participantNames?: Record<string, string>;
+  assignmentId?: string;
+  projectId?: string;
+  projectTitle?: string;
+  lastMessageText?: string;
+  lastMessageAt?: string;
+  lastSenderId?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface ChatMessage {
   id: string;
-  assignmentId: string;
-  projectTitle: string;
+  conversationId: string;
+  assignmentId?: string;
+  projectTitle?: string;
   senderId: string;
   senderName: string;
   senderRole: UserRole;
   text: string;
   attachmentName?: string;
+  attachmentUrl?: string;
+  attachmentType?: string;
   readBy: string[];
   createdAt: string;
 }
@@ -210,6 +348,8 @@ export interface ChatMessage {
 export interface PaymentRecord {
   id: string;
   assignmentId: string;
+  milestoneId?: string;
+  projectId?: string;
   projectTitle: string;
   studentId: string;
   studentName: string;
@@ -217,10 +357,64 @@ export interface PaymentRecord {
   businessName: string;
   milestoneTitle: string;
   amount: number;
+  currency?: string;
+  paymentMethod?: string;
   status: PaymentStatus;
   reference: string;
+  gatewayOrderId?: string;
+  gatewayPaymentId?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface WithdrawalRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  amount: number;
+  method: string;
+  payoutDetail?: string;
+  status: 'pending_configuration' | 'requested' | 'processing' | 'completed' | 'rejected';
+  adminNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InvoiceRecord {
+  id: string;
+  invoiceNumber: string;
+  transactionId: string;
+  assignmentId?: string;
+  projectTitle: string;
+  milestoneTitle: string;
+  studentId: string;
+  studentName: string;
+  businessId: string;
+  businessName: string;
+  amount: number;
+  currency: string;
+  paymentMethod: string;
+  reference: string;
+  status: 'pending' | 'awaiting_gateway' | 'escrow' | 'completed' | 'refunded';
+  issuedAt: string;
+  createdAt: string;
+}
+
+export interface ReviewRecord {
+  id: string;
+  assignmentId: string;
+  projectId?: string;
+  projectTitle: string;
+  reviewerId: string;
+  reviewerName: string;
+  reviewerRole: 'student' | 'business';
+  revieweeId: string;
+  revieweeName: string;
+  revieweeRole: 'student' | 'business';
+  rating: number;
+  comment: string;
+  hidden?: boolean;
+  createdAt: string;
 }
 
 export interface DisputeRecord {
@@ -242,29 +436,153 @@ export interface DisputeRecord {
   updatedAt: string;
 }
 
+export interface SavedStudentRecord {
+  id: string;
+  businessId: string;
+  studentId: string;
+  studentName: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface TalentCollection {
+  id: string;
+  businessId: string;
+  name: string;
+  description?: string;
+  studentIds: string[];
+  notes: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserReport {
+  id: string;
+  reporterId: string;
+  reporterName: string;
+  targetType: 'student' | 'business' | 'project' | 'message' | 'review';
+  targetId: string;
+  targetLabel?: string;
+  reason: string;
+  details?: string;
+  status: 'open' | 'reviewing' | 'action_taken' | 'dismissed';
+  adminNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BlockedUserRecord {
+  id: string;
+  blockerId: string;
+  blockedId: string;
+  blockedName?: string;
+  createdAt: string;
+}
+
+export interface VerificationRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  role: 'student' | 'business';
+  documentType?: string;
+  documentUrl?: string;
+  documentName?: string;
+  note?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  adminNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SkillAssessmentAttempt {
+  id: string;
+  userId: string;
+  skill: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  passed: boolean;
+  durationSeconds?: number;
+  createdAt: string;
+}
+
+export interface AchievementRecord {
+  id: string;
+  userId: string;
+  badgeKey: string;
+  title: string;
+  description: string;
+  earnedAt: string;
+}
+
+export type ContributionActivityType =
+  | 'project_applied'
+  | 'bid_submitted'
+  | 'project_started'
+  | 'milestone_completed'
+  | 'deliverable_submitted'
+  | 'project_completed'
+  | 'assessment_passed'
+  | 'portfolio_published'
+  | 'review_received'
+  | 'admin_action';
+
+export interface ActivityLogRecord {
+  id: string;
+  userId: string;
+  actorName: string;
+  type: ContributionActivityType;
+  label: string;
+  relatedProjectId?: string;
+  relatedEntityId?: string;
+  visibility: 'public' | 'private';
+  validContribution: boolean;
+  dateKey: string; // YYYY-MM-DD
+  timestamp: string;
+}
+
 export interface NotificationItem {
   id: string;
   userId: string;
+  senderId: string;
   title: string;
   message: string;
-  type: 'application' | 'hire' | 'message' | 'milestone' | 'payment' | 'verification' | 'dispute';
+  type:
+    | 'application'
+    | 'bid'
+    | 'hire'
+    | 'message'
+    | 'milestone'
+    | 'deadline'
+    | 'payment'
+    | 'withdrawal'
+    | 'review'
+    | 'verification'
+    | 'dispute'
+    | 'report';
   read: boolean;
   linkView?: string;
   createdAt: string;
 }
 
-export interface AdminLog {
-  id: string;
-  adminName: string;
-  action: string;
-  target: string;
-  timestamp: string;
+export interface ReputationBreakdown {
+  userId: string;
+  overallScore: number;
+  completedProjects: number;
+  averageRating: number;
+  onTimeRate: number;
+  verifiedSkillsCount: number;
+  disputeCount: number;
+  repeatHires: number;
+  reviewCount: number;
+  factors: { label: string; score: number; weight: number; detail: string }[];
 }
 
-export interface AuthSnapshot {
-  user: UserAccount | null;
-  authReady: boolean;
-  isDemoMode: boolean;
+export interface MatchRecommendation<T> {
+  item: T;
+  score: number;
+  reasons: string[];
+  mode: 'rule-based' | 'ai-assisted';
 }
 
 export interface StudentOnboardingDraft {
@@ -272,6 +590,7 @@ export interface StudentOnboardingDraft {
   countryCode: string;
   phone: string;
   college: string;
+  location?: string;
   educationLevel: string;
   customEducationLevel?: string;
   specialisation: string;

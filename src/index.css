@@ -76,6 +76,13 @@
   /* Subtle atmospheric canvas depth */
   --ambient-glow-1: rgba(255, 255, 255, 0.045);
   --ambient-glow-2: rgba(56, 189, 248, 0.04);
+
+  /* Contribution heatmap levels (Dark) */
+  --heat-0: rgba(255, 255, 255, 0.07);
+  --heat-1: #0e4429;
+  --heat-2: #006d32;
+  --heat-3: #26a641;
+  --heat-4: #39d353;
   color-scheme: dark;
 }
 
@@ -145,6 +152,13 @@
 
   --ambient-glow-1: rgba(142, 197, 255, 0.22);
   --ambient-glow-2: rgba(59, 36, 24, 0.06);
+
+  /* Contribution heatmap levels (Brown / Baby Blue) */
+  --heat-0: rgba(59, 36, 24, 0.09);
+  --heat-1: #cfe6ff;
+  --heat-2: #8ec5ff;
+  --heat-3: #3b82f6;
+  --heat-4: #3b2418;
   color-scheme: light;
 }
 
@@ -214,6 +228,13 @@
 
   --ambient-glow-1: rgba(156, 175, 136, 0.22);
   --ambient-glow-2: rgba(232, 65, 44, 0.08);
+
+  /* Contribution heatmap levels (Sage / Tomato) */
+  --heat-0: rgba(32, 30, 26, 0.09);
+  --heat-1: #d4e0c8;
+  --heat-2: #9caf88;
+  --heat-3: #5b7844;
+  --heat-4: #e8412c;
   color-scheme: light;
 }
 

@@ -4,7 +4,6 @@ import {
   Briefcase,
   Building2,
   Compass,
-  Hash,
   Search,
   User,
   X,
@@ -29,20 +28,13 @@ interface CommandSearchProps {
 
 interface SearchResult {
   key: string;
-  kind: 'Page' | 'Project' | 'Student' | 'Business' | 'Community';
+  kind: 'Page' | 'Project' | 'Student' | 'Business';
   title: string;
   subtitle: string;
   meta?: string;
   icon: React.ComponentType<{ className?: string }>;
   onSelect: () => void;
 }
-
-const COMMUNITY_CHANNELS = [
-  { id: 'general', name: '# general', desc: 'Announcements, introductions, and marketplace chat' },
-  { id: 'developers', name: '# developers', desc: 'React, APIs, code reviews, and technical help' },
-  { id: 'designers', name: '# designers', desc: 'Figma critiques, UI/UX feedback, and showcases' },
-  { id: 'project-leads', name: '# project-leads', desc: 'Scope tips, milestones, and hiring best practices' },
-];
 
 export function CommandSearchModal({
   open,
@@ -139,23 +131,6 @@ export function CommandSearchModal({
           icon: Building2,
           onSelect: () => {
             onSelectNav?.('businesses');
-            onClose();
-          },
-        });
-      }
-    });
-
-    // Community channels
-    COMMUNITY_CHANNELS.forEach((ch) => {
-      if (!q || `${ch.name} ${ch.desc}`.toLowerCase().includes(q)) {
-        list.push({
-          key: `ch-${ch.id}`,
-          kind: 'Community',
-          title: ch.name,
-          subtitle: ch.desc,
-          icon: Hash,
-          onSelect: () => {
-            onSelectNav?.('messages');
             onClose();
           },
         });
@@ -267,7 +242,7 @@ export function CommandSearchModal({
             {results.length === 0 ? (
               <div className="px-4 py-10 text-center text-sm text-muted-foreground">
                 No matches for <span className="font-semibold text-foreground">“{query}”</span>. Try
-                searching for React, Design, IIT, or #general.
+                searching for a project title, skill, college, or page name.
               </div>
             ) : (
               results.map((item, idx) => {

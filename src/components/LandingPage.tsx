@@ -13,19 +13,21 @@ import { CommandSearchModal, SearchTriggerButton } from './ui/CommandSearch';
 
 interface LandingPageProps {
   onNavigate: (route: AppRoute) => void;
-  onQuickDemo: (role: 'student' | 'business' | 'admin') => void;
 }
 
-export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
-  const { projects, students } = useWaypoint();
+export function LandingPage({ onNavigate }: LandingPageProps) {
+  const { projects, students, businesses, reviews, loadingData } = useWaypoint();
   const rootRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<StudentProfile | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const featuredProjects = projects.filter((p) => p.status === 'open').slice(0, 3);
-  const featuredStudents = students.slice(0, 3);
+  const openProjects = projects.filter((p) => p.status === 'open');
+  const completedProjects = projects.filter((p) => p.status === 'completed');
+  const featuredProjects = openProjects.slice(0, 3);
+  const featuredStudents = students.filter((s) => s.status !== 'suspended').slice(0, 3);
+  const featuredReviews = reviews.filter((r) => !r.hidden).slice(0, 2);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -56,7 +58,6 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
 
   return (
     <div ref={rootRef} className="min-h-screen bg-background text-foreground transition-colors duration-200">
-      {/* Sticky Top Bar */}
       <header
         className="sticky top-0 z-40 border-b border-border backdrop-blur-xl"
         style={{ backgroundColor: 'var(--topbar-bg)' }}
@@ -140,7 +141,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
         )}
       </header>
 
-      {/* 1. Hero Section */}
+      {/* Hero Section */}
       <section className="mx-auto max-w-[1320px] px-5 pt-8 pb-10 lg:pt-12 lg:pb-12">
         <div className="grid lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
@@ -154,8 +155,8 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
               Your Skills Deserve Real Opportunities.
             </h1>
             <p className="hero-stagger mt-4 text-base leading-relaxed text-muted-foreground max-w-[54ch]">
-              Discover paid projects, work with real businesses, build your portfolio, and turn your
-              skills into professional experience.
+              Discover paid projects, work with real businesses, build your verified portfolio, and
+              turn your skills into professional experience.
             </p>
 
             <div className="hero-stagger mt-6 flex flex-wrap items-center gap-3">
@@ -169,27 +170,13 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             </div>
 
             <div className="hero-stagger mt-6 pt-4 border-t border-border flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-subtle-foreground">
-              <span>Explore instantly:</span>
+              <span>Already registered?</span>
               <button
                 type="button"
-                onClick={() => onQuickDemo('student')}
+                onClick={() => onNavigate('login')}
                 className="text-foreground hover:text-link underline underline-offset-4 cursor-pointer transition-colors"
               >
-                Student Workspace
-              </button>
-              <button
-                type="button"
-                onClick={() => onQuickDemo('business')}
-                className="text-foreground hover:text-link underline underline-offset-4 cursor-pointer transition-colors"
-              >
-                Business Console
-              </button>
-              <button
-                type="button"
-                onClick={() => onQuickDemo('admin')}
-                className="text-foreground hover:text-link underline underline-offset-4 cursor-pointer transition-colors"
-              >
-                Admin Panel
+                Sign in to your workspace
               </button>
             </div>
           </div>
@@ -204,38 +191,38 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
             <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs text-white/90">
               <span>Direct milestone collaboration</span>
-              <span className="font-mono tabular-nums text-white/75">Escrow Protected</span>
+              <span className="font-mono tabular-nums text-white/75">Live Marketplace</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Platform Statistics */}
+      {/* Live Firestore Platform Statistics */}
       <section className="mx-auto max-w-[1320px] px-5">
         <div className="wp-glass-card rounded-3xl px-6 py-6 grid grid-cols-2 lg:grid-cols-4 gap-5">
           <div>
             <p className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-card-foreground">
-              <CountUpValue value="1,840+" />
+              <CountUpValue value={students.length} />
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">Verified student builders active in 2026</p>
+            <p className="mt-1 text-xs text-muted-foreground">Registered student profiles</p>
           </div>
           <div>
             <p className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-card-foreground">
-              <CountUpValue value={224} />
+              <CountUpValue value={businesses.length} />
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">Startups and teams posting scoped work</p>
+            <p className="mt-1 text-xs text-muted-foreground">Businesses on WAYPOINT</p>
           </div>
           <div>
             <p className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-card-foreground">
-              <CountUpValue value="₹96.8k" />
+              <CountUpValue value={openProjects.length} />
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">Completed project volume last 6 months</p>
+            <p className="mt-1 text-xs text-muted-foreground">Open paid projects right now</p>
           </div>
           <div>
             <p className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-card-foreground">
-              <CountUpValue value="94%" />
+              <CountUpValue value={completedProjects.length} />
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">On-time milestone approval rate</p>
+            <p className="mt-1 text-xs text-muted-foreground">Completed marketplace projects</p>
           </div>
         </div>
       </section>
@@ -247,8 +234,8 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             Structured to move work from brief to payout.
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Every project on WAYPOINT follows clear scope, verified participants, and milestone
-            approval before funds release.
+            Every project follows clear scope, verified participants, milestone submissions, and
+            business review before completion.
           </p>
         </div>
 
@@ -257,17 +244,17 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             {
               num: '01.',
               title: 'Build your profile in two minutes',
-              body: 'Students answer a guided one-question-at-a-time onboarding flow to highlight their degree, real skills, availability, and portfolio links.',
+              body: 'Students complete a guided setup highlighting their degree, skills, availability, and portfolio — plus timed skill verification challenges.',
             },
             {
               num: '02.',
-              title: 'Match on scoped paid briefs',
-              body: 'Businesses publish fixed-budget deliverables with clear timelines. Students apply with tailored proposals—no spam bidding or unpaid trials.',
+              title: 'Apply or bid on scoped paid briefs',
+              body: 'Businesses publish fixed or negotiable briefs with optional open bidding and multi-student role slots.',
             },
             {
               num: '03.',
               title: 'Deliver inside a shared workspace',
-              body: 'Track milestones, share files, message directly, and build a verified reputation backed by completed client reviews.',
+              body: 'Upload milestone deliverables, communicate in real-time Firestore chat, earn verified reviews, and track genuine contributions.',
             },
           ].map((step) => (
             <div key={step.num} className="wp-glass-card wp-glass-card-hover rounded-2xl p-6 flex flex-col justify-between">
@@ -281,7 +268,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Opportunities for Students & Solutions for Businesses */}
+      {/* About Section */}
       <section id="about" className="border-t border-border bg-surface/50">
         <div className="mx-auto max-w-[1320px] px-5 py-12 grid lg:grid-cols-12 gap-8 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-between">
@@ -292,7 +279,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground max-w-[54ch]">
                 Small, well-defined projects rarely justify a full-time hire or expensive agency
-                retainer. WAYPOINT pairs high-potential students with founders who value speed,
+                retainer. WAYPOINT pairs verified students with businesses that value speed,
                 clarity, and transparent feedback.
               </p>
 
@@ -302,15 +289,15 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
                   <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-foreground shrink-0 mt-0.5" />
-                      <span>Paid fixed-budget projects around your class schedule</span>
+                      <span>Paid scoped projects and open bidding</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-foreground shrink-0 mt-0.5" />
-                      <span>Verified reviews and live portfolio credentials</span>
+                      <span>Verified skill badges & GitHub-style activity heatmap</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-foreground shrink-0 mt-0.5" />
-                      <span>Milestone escrow protection on every deliverable</span>
+                      <span>Downloadable PDF receipts & verified reviews</span>
                     </li>
                   </ul>
                 </div>
@@ -320,15 +307,15 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
                   <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-foreground shrink-0 mt-0.5" />
-                      <span>Filter candidates by university, skill, and rating</span>
+                      <span>Smart talent matching & private collections</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-foreground shrink-0 mt-0.5" />
-                      <span>Approve deliverables before milestone payout</span>
+                      <span>Strict submit-then-approve milestone tracking</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-foreground shrink-0 mt-0.5" />
-                      <span>Centralized chat, files, and revision history</span>
+                      <span>Real-time chat, deliverable storage, and invoices</span>
                     </li>
                   </ul>
                 </div>
@@ -356,13 +343,13 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Featured Projects */}
+      {/* Live Featured Projects */}
       <section id="projects" className="mx-auto max-w-[1320px] px-5 py-12">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Featured Projects</h2>
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Open Projects</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Active fixed-scope opportunities open for student applications.
+              Live opportunities published by businesses on WAYPOINT.
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => onNavigate('login')}>
@@ -371,53 +358,69 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
           </Button>
         </div>
 
-        <div className="mt-6 grid md:grid-cols-3 gap-4">
-          {featuredProjects.map((project) => (
-            <button
-              key={project.id}
-              type="button"
-              onClick={() => setSelectedProject(project)}
-              className="wp-glass-card wp-glass-card-hover group text-left text-card-foreground rounded-2xl p-5 flex flex-col justify-between cursor-pointer"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate">
-                    {project.businessName}
-                    {project.businessVerified ? ' · Verified' : ''}
-                  </span>
-                  <StatusText status={project.status} />
-                </div>
-                <h3 className="mt-2.5 text-base font-semibold text-card-foreground">
-                  {project.title}
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground line-clamp-3 leading-relaxed">
-                  {project.description}
-                </p>
-                <p className="mt-3 text-xs text-subtle-foreground truncate">
-                  {project.requiredSkills.join(' · ')}
-                </p>
-              </div>
-              <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-between text-xs">
-                <span className="font-mono tabular-nums text-card-foreground font-semibold">
-                  {formatCurrency(project.budget)}
-                </span>
-                <span className="text-subtle-foreground">
-                  {project.duration} · {project.workMode}
-                </span>
-              </div>
-            </button>
-          ))}
+        <div className="mt-6">
+          {loadingData ? (
+            <p className="text-sm text-muted-foreground py-8 text-center">Loading live projects from Firestore...</p>
+          ) : featuredProjects.length === 0 ? (
+            <div className="wp-glass-card rounded-2xl p-8 text-center space-y-3">
+              <p className="text-sm font-medium text-card-foreground">No open projects published yet</p>
+              <p className="text-xs text-muted-foreground">
+                Be the first business to publish a real paid project for student talent.
+              </p>
+              <Button size="sm" onClick={() => onNavigate('register-business')}>
+                Post a Project
+              </Button>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-4">
+              {featuredProjects.map((project) => (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => setSelectedProject(project)}
+                  className="wp-glass-card wp-glass-card-hover group text-left text-card-foreground rounded-2xl p-5 flex flex-col justify-between cursor-pointer"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="truncate">
+                        {project.businessName}
+                        {project.businessVerified ? ' · Verified' : ''}
+                      </span>
+                      <StatusText status={project.status} />
+                    </div>
+                    <h3 className="mt-2.5 text-base font-semibold text-card-foreground">
+                      {project.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+                      {project.description}
+                    </p>
+                    <p className="mt-3 text-xs text-subtle-foreground truncate">
+                      {project.requiredSkills.join(' · ')}
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-between text-xs">
+                    <span className="font-mono tabular-nums text-card-foreground font-semibold">
+                      {formatCurrency(project.budget)}
+                    </span>
+                    <span className="text-subtle-foreground">
+                      {project.duration} · {project.workMode}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Featured Students */}
+      {/* Live Featured Students */}
       <section id="talent" className="border-t border-border bg-surface/50">
         <div className="mx-auto max-w-[1320px] px-5 py-12">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Featured Talent</h2>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Student Talent</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Top-rated students verified across engineering, design, and analytics.
+                Real registered students ready for scoped project engagements.
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => onNavigate('register-business')}>
@@ -426,54 +429,68 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             </Button>
           </div>
 
-          <div className="mt-6 grid md:grid-cols-3 gap-4">
-            {featuredStudents.map((student) => (
-              <button
-                key={student.userId}
-                type="button"
-                onClick={() => setSelectedStudent(student)}
-                className="wp-glass-card wp-glass-card-hover text-left text-card-foreground rounded-2xl p-5 cursor-pointer"
-              >
-                <div className="flex items-center gap-3.5">
-                  <ImageWithFallback
-                    src={student.avatarUrl}
-                    alt={student.fullName}
-                    className="w-11 h-11 rounded-full shrink-0"
-                    fallbackLabel={student.fullName}
-                  />
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-card-foreground truncate">
-                      {student.fullName}
-                    </h3>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">{student.college}</p>
-                    <p className="text-xs text-subtle-foreground">
-                      {student.educationLevel} · {student.academicYear}
+          <div className="mt-6">
+            {featuredStudents.length === 0 ? (
+              <div className="wp-glass-card rounded-2xl p-8 text-center space-y-3">
+                <p className="text-sm font-medium text-card-foreground">No public student profiles yet</p>
+                <p className="text-xs text-muted-foreground">
+                  Students who finish onboarding appear here automatically.
+                </p>
+                <Button size="sm" onClick={() => onNavigate('register-student')}>
+                  Create Student Profile
+                </Button>
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-3 gap-4">
+                {featuredStudents.map((student) => (
+                  <button
+                    key={student.userId}
+                    type="button"
+                    onClick={() => setSelectedStudent(student)}
+                    className="wp-glass-card wp-glass-card-hover text-left text-card-foreground rounded-2xl p-5 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <ImageWithFallback
+                        src={student.avatarUrl}
+                        alt={student.fullName}
+                        className="w-11 h-11 rounded-full shrink-0"
+                        fallbackLabel={student.fullName}
+                      />
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-card-foreground truncate">
+                          {student.fullName}
+                        </h3>
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">{student.college}</p>
+                        <p className="text-xs text-subtle-foreground">
+                          {student.educationLevel} · {student.academicYear}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                      {student.bio}
                     </p>
-                  </div>
-                </div>
-                <p className="mt-3 text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                  {student.bio}
-                </p>
-                <p className="mt-3 text-xs text-subtle-foreground truncate">
-                  {student.skills.slice(0, 4).join(' · ')}
-                </p>
-                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1 text-card-foreground font-mono tabular-nums font-semibold">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    {student.rating.toFixed(1)}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {student.completedProjects} completed ·{' '}
-                    {student.verified ? 'Verified' : 'Standard'}
-                  </span>
-                </div>
-              </button>
-            ))}
+                    <p className="mt-3 text-xs text-subtle-foreground truncate">
+                      {student.skills.slice(0, 4).join(' · ')}
+                    </p>
+                    <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1 text-card-foreground font-mono tabular-nums font-semibold">
+                        <Star className="w-3.5 h-3.5 fill-current" />
+                        {student.rating > 0 ? student.rating.toFixed(1) : 'New'}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {student.completedProjects} completed ·{' '}
+                        {student.verified ? 'Verified' : 'Standard'}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Trust & Testimonials */}
+      {/* Verified Community Reviews (shown only when real reviews exist) */}
       <section className="mx-auto max-w-[1320px] px-5 py-12">
         <div className="grid lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5">
@@ -482,31 +499,29 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
               Verified identities, moderated briefs, dispute coverage.
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Administrators review suspicious listings, verify college and business identities, and
-              resolve scope disagreements inside an auditable workspace record.
+              Administrators review uploaded documents, moderate reported content, enforce role-based
+              Firestore rules, and resolve disagreements inside an auditable workspace record.
             </p>
           </div>
           <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
-            <div className="wp-glass-card text-card-foreground rounded-2xl p-5">
-              <p className="text-sm leading-relaxed text-card-foreground">
-                “We replaced a three-week agency quote with a verified IIT Bombay student who built
-                our billing console inside budget and ahead of our pilot deadline.”
-              </p>
-              <div className="mt-4 pt-3 border-t border-border">
-                <p className="text-xs font-semibold text-card-foreground">Maya Kapoor</p>
-                <p className="text-xs text-subtle-foreground">Head of Product, Northline Labs</p>
+            {featuredReviews.length === 0 ? (
+              <div className="sm:col-span-2 wp-glass-card rounded-2xl p-6 text-center text-xs text-muted-foreground">
+                Verified two-way reviews from completed projects will appear here automatically.
               </div>
-            </div>
-            <div className="wp-glass-card text-card-foreground rounded-2xl p-5">
-              <p className="text-sm leading-relaxed text-card-foreground">
-                “My first two Waypoint engagements paid my semester living costs and turned directly
-                into production portfolio case studies recruiters still ask about.”
-              </p>
-              <div className="mt-4 pt-3 border-t border-border">
-                <p className="text-xs font-semibold text-card-foreground">Ananya Nair</p>
-                <p className="text-xs text-subtle-foreground">B.Des. Final Year, NID Ahmedabad</p>
-              </div>
-            </div>
+            ) : (
+              featuredReviews.map((rev) => (
+                <div key={rev.id} className="wp-glass-card text-card-foreground rounded-2xl p-5">
+                  <p className="text-sm leading-relaxed text-card-foreground">“{rev.comment}”</p>
+                  <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-card-foreground">{rev.reviewerName}</p>
+                      <p className="text-xs text-subtle-foreground">{rev.projectTitle}</p>
+                    </div>
+                    <span className="text-xs font-mono font-semibold">{rev.rating}/5</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -521,8 +536,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             Find Your Direction. Build Your Future.
           </h2>
           <p className="mt-4 text-sm text-muted-foreground max-w-lg mx-auto">
-            Create your account in seconds with a focused step-by-step setup designed to get you
-            working quickly.
+            Create your account with Firebase Authentication and start collaborating on real paid work.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button size="lg" onClick={() => onNavigate('register-student')}>
@@ -545,27 +559,18 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-6 text-xs text-muted-foreground">
-            <a href="#projects" className="hover:text-foreground transition-colors">
-              Projects
-            </a>
-            <a href="#talent" className="hover:text-foreground transition-colors">
-              Talent
-            </a>
-            <a href="#how-it-works" className="hover:text-foreground transition-colors">
-              How It Works
-            </a>
+            <a href="#projects" className="hover:text-foreground transition-colors">Projects</a>
+            <a href="#talent" className="hover:text-foreground transition-colors">Talent</a>
+            <a href="#how-it-works" className="hover:text-foreground transition-colors">How It Works</a>
             <button type="button" onClick={() => onNavigate('login')} className="hover:text-foreground transition-colors cursor-pointer">
               Login
-            </button>
-            <button type="button" onClick={() => onQuickDemo('admin')} className="hover:text-foreground transition-colors cursor-pointer">
-              Admin Console
             </button>
           </div>
           <p className="text-xs text-subtle-foreground">© 2026 WAYPOINT</p>
         </div>
       </footer>
 
-      {/* Project Detail Preview Modal */}
+      {/* Project Preview Modal */}
       <Modal
         open={Boolean(selectedProject)}
         onClose={() => setSelectedProject(null)}
@@ -595,18 +600,8 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
               </div>
             </div>
             <p className="text-sm leading-relaxed text-foreground">{selectedProject.description}</p>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Deliverables</p>
-              <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
-                {selectedProject.deliverables.map((d, idx) => (
-                  <li key={idx}>{d}</li>
-                ))}
-              </ul>
-            </div>
             <div className="pt-4 border-t border-border flex justify-end gap-3">
-              <Button variant="outline" size="sm" onClick={() => setSelectedProject(null)}>
-                Close
-              </Button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedProject(null)}>Close</Button>
               <Button
                 size="sm"
                 onClick={() => {
@@ -638,7 +633,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
               <ImageWithFallback
                 src={selectedStudent.avatarUrl}
                 alt={selectedStudent.fullName}
-                className="w-16 h-16 rounded-md"
+                className="w-16 h-16 rounded-xl"
                 fallbackLabel={selectedStudent.fullName}
               />
               <div>
@@ -656,9 +651,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
               <p className="mt-1.5 text-sm text-foreground">{selectedStudent.skills.join(' · ')}</p>
             </div>
             <div className="pt-4 border-t border-border flex justify-end gap-3">
-              <Button variant="outline" size="sm" onClick={() => setSelectedStudent(null)}>
-                Close
-              </Button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedStudent(null)}>Close</Button>
               <Button
                 size="sm"
                 onClick={() => {
@@ -672,7 +665,7 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
           </div>
         )}
       </Modal>
-      {/* Global Cmd+K / Ctrl+K Search Overlay */}
+
       <CommandSearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
@@ -686,8 +679,6 @@ export function LandingPage({ onNavigate, onQuickDemo }: LandingPageProps) {
         onSelectNav={(id) => {
           if (id === 'projects' || id === 'talent') {
             document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-          } else if (id === 'messages') {
-            onQuickDemo('student');
           } else {
             onNavigate(id as AppRoute);
           }

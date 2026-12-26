@@ -277,10 +277,17 @@ const STATUS_LABEL_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: 'Pending', color: 'text-warning' },
   pending_review: { label: 'Pending Review', color: 'text-warning' },
   reviewing: { label: 'Under Review', color: 'text-warning' },
+  negotiating: { label: 'Negotiating', color: 'text-info' },
+  awaiting_gateway: { label: 'Awaiting Gateway', color: 'text-warning' },
+  pending_configuration: { label: 'Pending Setup', color: 'text-warning' },
+  requested: { label: 'Requested', color: 'text-warning' },
+  processing: { label: 'Processing', color: 'text-info' },
   revision_requested: { label: 'Revision Requested', color: 'text-warning' },
   draft: { label: 'Draft', color: 'text-muted-foreground' },
   closed: { label: 'Closed', color: 'text-muted-foreground' },
   withdrawn: { label: 'Withdrawn', color: 'text-subtle-foreground' },
+  dismissed: { label: 'Dismissed', color: 'text-muted-foreground' },
+  action_taken: { label: 'Action Taken', color: 'text-success' },
   rejected: { label: 'Rejected', color: 'text-destructive' },
   suspended: { label: 'Suspended', color: 'text-destructive' },
   disputed: { label: 'Disputed', color: 'text-destructive' },
@@ -299,6 +306,8 @@ export function StatusText({ status, className }: StatusTextProps) {
     </span>
   );
 }
+
+export const StatusBadge = StatusText;
 
 interface StatCellProps {
   label: string;

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { ArrowLeft, CheckCircle2, Mail, RefreshCw } from 'lucide-react';
 import { useWaypoint } from '../services/dataStore';
-import type { AppRoute, UserAccount, UserRole } from '../types/waypoint';
+import type { AppRoute, UserAccount } from '../types/waypoint';
 import { WaypointLogo } from './ui/WaypointLogo';
 import { Button, Input, Label } from './ui/Primitives';
 import { ThemeMenuButton } from './ui/ThemeSwitcher';
@@ -20,13 +19,19 @@ interface AuthPagesProps {
 }
 
 export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps) {
-  const { signInWithGoogle, loginDemoAccount, registerDemoAccount, loginWithDemoEmail } =
-    useWaypoint();
+  const {
+    currentUser,
+    signInWithGoogle,
+    registerWithEmailPassword,
+    signInWithEmailPassword,
+    sendPasswordReset,
+    resendEmailVerification,
+    refreshAuthUser,
+  } = useWaypoint();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sentReset, setSentReset] = useState(false);
@@ -39,64 +44,48 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
     if (acc) onAuthenticated(acc);
   };
 
-  const handleDemo = (role: UserRole) => {
-    const acc = loginDemoAccount(role);
-    onAuthenticated(acc);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
 
-    if (route === 'login') {
-      if (!email.trim() || !password.trim()) {
-        setError('Enter your email and password.');
+    try {
+      if (route === 'login') {
+        if (!email.trim() || !password.trim()) {
+          setError('Enter your email and password.');
+          return;
+        }
+        const acc = await signInWithEmailPassword(email, password);
+        if (acc) onAuthenticated(acc);
         return;
       }
-      const existing = loginWithDemoEmail(email);
-      if (!existing) {
-        setError('No account found for that email. Try a Demo account below or register.');
-        return;
-      }
-      onAuthenticated(existing);
-      return;
-    }
 
-    if (route === 'register-student' || route === 'register-business') {
-      const role = route === 'register-student' ? 'student' : 'business';
-      if (!name.trim() || !email.trim() || password.length < 6) {
-        setError('Provide your name, a valid email, and a password of at least 6 characters.');
+      if (route === 'register-student' || route === 'register-business') {
+        const role = route === 'register-student' ? 'student' : 'business';
+        if (!name.trim() || !email.trim() || password.length < 6) {
+          setError('Provide your name, a valid email, and a password of at least 6 characters.');
+          return;
+        }
+        const acc = await registerWithEmailPassword({ role, email, password, name });
+        if (acc) onAuthenticated(acc);
         return;
       }
-      const account = registerDemoAccount({ role, email, name });
-      toast.success('Account created. Let’s set up your profile.');
-      onAuthenticated(account);
-      return;
-    }
 
-    if (route === 'forgot-password') {
-      if (!email.trim()) {
-        setError('Enter the email address associated with your account.');
-        return;
+      if (route === 'forgot-password' || route === 'reset-password') {
+        if (!email.trim()) {
+          setError('Enter the email address associated with your account.');
+          return;
+        }
+        const ok = await sendPasswordReset(email);
+        if (ok) setSentReset(true);
       }
-      setSentReset(true);
-      toast.success('Password reset instructions prepared.');
-      return;
-    }
-
-    if (route === 'reset-password') {
-      if (password.length < 6 || password !== confirmPassword) {
-        setError('Passwords must match and be at least 6 characters.');
-        return;
-      }
-      toast.success('Password updated. Sign in with your new credentials.');
-      onNavigate('login');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Clean top nav */}
       <div className="border-b border-border wp-glass px-5 h-14 flex items-center justify-between gap-4">
         <button type="button" onClick={() => onNavigate('landing')} className="cursor-pointer">
           <WaypointLogo size="sm" />
@@ -150,15 +139,37 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
           )}
 
           {route === 'verify-email' ? (
-            <div className="text-center py-4">
+            <div className="text-center py-4 space-y-4">
               <CheckCircle2 className="w-10 h-10 text-success mx-auto" />
-              <h1 className="mt-4 text-xl font-semibold text-foreground">Verify your email</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Check your inbox to confirm your email address and unlock verified account status.
-                Google Sign-In accounts are verified automatically.
-              </p>
-              <div className="mt-6 flex flex-col gap-2">
-                <Button onClick={() => onNavigate('login')}>Return to Login</Button>
+              <div>
+                <h1 className="text-xl font-semibold text-foreground">Verify your email</h1>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {currentUser?.email
+                    ? `We sent a Firebase verification link to ${currentUser.email}. Click the link inside your inbox, then refresh below.`
+                    : 'Check your inbox for the verification link to confirm your email address.'}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 pt-2">
+                {currentUser && (
+                  <>
+                    <Button
+                      onClick={async () => {
+                        await refreshAuthUser();
+                        if (currentUser) onAuthenticated(currentUser);
+                      }}
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      I’ve Verified — Continue
+                    </Button>
+                    <Button variant="outline" onClick={() => resendEmailVerification()}>
+                      <Mail className="w-4 h-4" />
+                      Resend Verification Email
+                    </Button>
+                  </>
+                )}
+                <Button variant="ghost" onClick={() => onNavigate('login')}>
+                  Return to Login
+                </Button>
               </div>
             </div>
           ) : (
@@ -167,18 +178,17 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
                 {route === 'login' && 'Sign in to WAYPOINT'}
                 {route === 'register-student' && 'Create your student account'}
                 {route === 'register-business' && 'Create your business account'}
-                {route === 'forgot-password' && 'Reset your password'}
-                {route === 'reset-password' && 'Choose a new password'}
+                {(route === 'forgot-password' || route === 'reset-password') &&
+                  'Reset your password'}
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {route === 'login' && 'Access your projects, messages, and milestone workspaces.'}
+                {route === 'login' && 'Access your real-time projects, messages, and milestone workspaces.'}
                 {route === 'register-student' &&
-                  'Start our guided 12-question setup to build your talent profile.'}
+                  'Start our guided 12-question setup to build your verified talent profile.'}
                 {route === 'register-business' &&
                   'Start our guided 7-question setup to post paid projects and hire students.'}
-                {route === 'forgot-password' &&
-                  'Enter your email and we’ll prepare a password reset link.'}
-                {route === 'reset-password' && 'Set a secure password for your account.'}
+                {(route === 'forgot-password' || route === 'reset-password') &&
+                  'Enter your registered email and Firebase Authentication will send a real password reset link.'}
               </p>
 
               {(route === 'login' || route === 'register-student' || route === 'register-business') && (
@@ -194,12 +204,9 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
                     >
                       Continue with Google
                     </Button>
-                    <p className="mt-2 text-[11px] text-subtle-foreground text-center">
-                      Firebase Auth enabled for Google Sign-In. Email forms below create local demo accounts.
-                    </p>
                   </div>
 
-                  <div className="my-6 flex items-center gap-3 text-xs text-subtle-foreground">
+                  <div className="my-5 flex items-center gap-3 text-xs text-subtle-foreground">
                     <div className="h-px flex-1 bg-border" />
                     <span>or continue with email</span>
                     <div className="h-px flex-1 bg-border" />
@@ -207,17 +214,15 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
                 </>
               )}
 
-              {route === 'forgot-password' && sentReset ? (
-                <div className="mt-6 p-4 border border-border bg-card text-card-foreground rounded-md text-sm">
-                  Reset instructions generated for <span className="font-semibold">{email}</span>.
-                  <div className="mt-4 flex gap-2">
-                    <Button size="sm" onClick={() => onNavigate('reset-password')}>
-                      Open Reset Form
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => onNavigate('login')}>
-                      Back to Login
-                    </Button>
-                  </div>
+              {(route === 'forgot-password' || route === 'reset-password') && sentReset ? (
+                <div className="mt-6 p-4 border border-border bg-card text-card-foreground rounded-2xl text-sm space-y-3">
+                  <p>
+                    Firebase password reset email sent to{' '}
+                    <span className="font-semibold">{email}</span>. Check your inbox and spam folder.
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => onNavigate('login')}>
+                    Back to Login
+                  </Button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4 mt-4">
@@ -230,36 +235,35 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
                         id="wp-name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder={route === 'register-student' ? 'e.g. Kabir Sharma' : 'e.g. Maya Kapoor'}
+                        placeholder={route === 'register-student' ? 'Enter your full name' : 'Enter contact name'}
                         required
                       />
                     </div>
                   )}
 
-                  {route !== 'reset-password' && (
-                    <div>
-                      <Label htmlFor="wp-email">Email address</Label>
-                      <Input
-                        id="wp-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@domain.com"
-                        required
-                      />
-                    </div>
-                  )}
+                  <div>
+                    <Label htmlFor="wp-email">Email address</Label>
+                    <Input
+                      id="wp-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@domain.com"
+                      required
+                    />
+                  </div>
 
-                  {route !== 'forgot-password' && (
+                  {route !== 'forgot-password' && route !== 'reset-password' && (
                     <div>
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="wp-password">
-                          {route === 'reset-password' ? 'New password' : 'Password'}
-                        </Label>
+                        <Label htmlFor="wp-password">Password</Label>
                         {route === 'login' && (
                           <button
                             type="button"
-                            onClick={() => onNavigate('forgot-password')}
+                            onClick={() => {
+                              setSentReset(false);
+                              onNavigate('forgot-password');
+                            }}
                             className="text-xs text-muted-foreground hover:text-foreground mb-1.5 cursor-pointer"
                           >
                             Forgot password?
@@ -277,69 +281,54 @@ export function AuthPages({ route, onNavigate, onAuthenticated }: AuthPagesProps
                     </div>
                   )}
 
-                  {route === 'reset-password' && (
-                    <div>
-                      <Label htmlFor="wp-confirm">Confirm new password</Label>
-                      <Input
-                        id="wp-confirm"
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat your password"
-                        required
-                      />
-                    </div>
-                  )}
-
                   {error && (
-                    <p className="text-xs text-destructive border border-destructive-border bg-destructive-bg rounded-md px-3 py-2">
+                    <p className="text-xs text-destructive border border-destructive-border bg-destructive-bg rounded-xl px-3 py-2">
                       {error}
                     </p>
                   )}
 
-                  <Button type="submit" className="w-full" size="lg">
-                    {route === 'login' && 'Sign In'}
-                    {route === 'register-student' && 'Continue to Student Onboarding'}
-                    {route === 'register-business' && 'Continue to Business Onboarding'}
-                    {route === 'forgot-password' && 'Send Reset Link'}
-                    {route === 'reset-password' && 'Update Password'}
+                  <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+                    {submitting
+                      ? 'Please wait...'
+                      : route === 'login'
+                      ? 'Sign In'
+                      : route === 'register-student'
+                      ? 'Create Student Account'
+                      : route === 'register-business'
+                      ? 'Create Business Account'
+                      : 'Send Reset Email'}
                   </Button>
                 </form>
-              )}
-
-              {route === 'login' && (
-                <div className="mt-7 pt-6 border-t border-border">
-                  <p className="text-xs text-subtle-foreground mb-3">Quick demo workspaces (local preview):</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleDemo('student')}>
-                      Student
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => handleDemo('business')}>
-                      Business
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => handleDemo('admin')}>
-                      Admin
-                    </Button>
-                  </div>
-                </div>
               )}
 
               <div className="mt-6 text-center text-xs text-muted-foreground">
                 {route === 'login' ? (
                   <>
                     New to WAYPOINT?{' '}
-                    <button type="button" onClick={() => onNavigate('register-student')} className="text-foreground underline underline-offset-4 cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('register-student')}
+                      className="text-foreground underline underline-offset-4 cursor-pointer"
+                    >
                       Register as Student
                     </button>{' '}
                     or{' '}
-                    <button type="button" onClick={() => onNavigate('register-business')} className="text-foreground underline underline-offset-4 cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('register-business')}
+                      className="text-foreground underline underline-offset-4 cursor-pointer"
+                    >
                       Business
                     </button>
                   </>
                 ) : (
                   <>
                     Already have an account?{' '}
-                    <button type="button" onClick={() => onNavigate('login')} className="text-foreground underline underline-offset-4 cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('login')}
+                      className="text-foreground underline underline-offset-4 cursor-pointer"
+                    >
                       Sign in
                     </button>
                   </>

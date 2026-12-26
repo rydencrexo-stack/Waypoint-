@@ -38,7 +38,7 @@ export function CountUpValue({ value, duration = 900, className }: CountUpValueP
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return String(value);
     }
-    const zeroFormatted = (0).toLocaleString('en-US', {
+    const zeroFormatted = (0).toLocaleString('en-IN', {
       minimumFractionDigits: parsed.decimals,
       maximumFractionDigits: parsed.decimals,
       useGrouping: parsed.useGrouping,
@@ -58,7 +58,7 @@ export function CountUpValue({ value, duration = 900, className }: CountUpValueP
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced || parsed.target === 0) {
-      const formatted = parsed.target.toLocaleString('en-US', {
+      const formatted = parsed.target.toLocaleString('en-IN', {
         minimumFractionDigits: parsed.decimals,
         maximumFractionDigits: parsed.decimals,
         useGrouping: parsed.useGrouping,
@@ -75,7 +75,7 @@ export function CountUpValue({ value, duration = 900, className }: CountUpValueP
       // Smooth easeOutExpo curve
       const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
       const current = parsed.target * eased;
-      const formatted = current.toLocaleString('en-US', {
+      const formatted = current.toLocaleString('en-IN', {
         minimumFractionDigits: parsed.decimals,
         maximumFractionDigits: parsed.decimals,
         useGrouping: parsed.useGrouping,
