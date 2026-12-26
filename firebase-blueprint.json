@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private account record containing authentication role, onboarding progress, and PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "business", "admin"] },
+        "onboardingStatus": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "onboardingStep": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "onboardingStatus", "status"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Public student marketplace identity without private email or phone.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "college": { "type": "string", "maxLength": 200 },
+        "educationLevel": { "type": "string", "maxLength": 80 },
+        "specialisation": { "type": "string", "maxLength": 120 },
+        "academicYear": { "type": "string", "maxLength": 60 },
+        "graduationYear": { "type": "string", "maxLength": 20 },
+        "skills": { "type": "array" },
+        "experienceLevel": { "type": "string", "maxLength": 80 },
+        "workPreference": { "type": "string", "maxLength": 40 },
+        "availability": { "type": "string", "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "portfolioGithub": { "type": "string", "maxLength": 240 },
+        "portfolioLinkedin": { "type": "string", "maxLength": 240 },
+        "portfolioWebsite": { "type": "string", "maxLength": 240 },
+        "portfolioBehance": { "type": "string", "maxLength": 240 },
+        "verified": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "completedProjects": { "type": "number" },
+        "onboardingStatus": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "onboardingStatus"]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Public business profile shown on projects and talent discovery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "industry": { "type": "string", "maxLength": 100 },
+        "website": { "type": "string", "maxLength": 240 },
+        "location": { "type": "string", "maxLength": 140 },
+        "contactPerson": { "type": "string", "maxLength": 120 },
+        "talentTypes": { "type": "array" },
+        "orgSize": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "verified": { "type": "boolean" },
+        "onboardingStatus": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "businessName", "onboardingStatus"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Paid project listing posted by a business.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "businessVerified": { "type": "boolean" },
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "requiredSkills": { "type": "array" },
+        "budget": { "type": "number" },
+        "duration": { "type": "string", "maxLength": 60 },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "workMode": { "type": "string", "enum": ["remote", "onsite", "hybrid"] },
+        "studentsRequired": { "type": "number" },
+        "applicantsCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "open", "in_progress", "completed", "rejected", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "budget", "status"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Student proposal submitted to a paid project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectTitle": { "type": "string", "maxLength": 160 },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "proposal": { "type": "string", "maxLength": 2000 },
+        "portfolioLink": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "shortlisted", "accepted", "rejected", "withdrawn"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "studentId", "businessId", "proposal", "status"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Shared project workspace connecting an accepted student and hiring business.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectTitle": { "type": "string", "maxLength": 160 },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "agreedBudget": { "type": "number" },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "progress": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed", "disputed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "studentId", "businessId", "agreedBudget", "status"]
+    },
+    "WorkspaceMessage": {
+      "title": "WorkspaceMessage",
+      "description": "Participant-scoped chat message linked to an assignment workspace.",
+      "type": "object",
+      "properties": {
+        "assignmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "maxLength": 120 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assignmentId", "senderId", "text"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Payment ledger record for milestone escrow and releases.",
+      "type": "object",
+      "properties": {
+        "assignmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "milestoneTitle": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["pending", "escrow", "completed", "refunded", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assignmentId", "studentId", "businessId", "amount", "status"]
+    },
+    "Dispute": {
+      "title": "Dispute",
+      "description": "Moderation dispute opened by a project participant.",
+      "type": "object",
+      "properties": {
+        "assignmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "reviewing", "resolved"] },
+        "resolution": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assignmentId", "reporterId", "studentId", "businessId", "category", "status"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped notification alert.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "maxLength": 40 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "read"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account records with PII restricted to owner or admin."
+    },
+    "/studentProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Public student profiles for talent discovery."
+    },
+    "/businessProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "Public business profiles for project listings."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Paid projects marketplace listings."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Student project applications."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Shared project workspaces between hired student and business."
+    },
+    "/assignments/{assignmentId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMessage" },
+      "description": "Participant-only messages inside a project workspace."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Escrow and completed milestone payment records."
+    },
+    "/disputes/{disputeId}": {
+      "schema": { "$ref": "#/entities/Dispute" },
+      "description": "Platform disputes moderated by administrators."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User-scoped notifications."
+    }
+  }
+}
