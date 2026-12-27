@@ -1,0 +1,6 @@
+{
+  "name": "WAYPOINT",
+  "description": "Find Your Direction. Build Your Future. A student-to-business talent and paid project marketplace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
