@@ -8,7 +8,10 @@ import { BusinessOnboarding } from './components/BusinessOnboarding';
 import { StudentDashboard } from './components/StudentDashboard';
 import { BusinessDashboard } from './components/BusinessDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
+<<<<<<< HEAD
 import { CertificateVerificationPage } from './components/CertificateVerificationPage';
+=======
+>>>>>>> origin/main
 import { DataProvider, useWaypoint } from './services/dataStore';
 import { ThemeProvider, useTheme } from './services/themeStore';
 import { WaypointLogo } from './components/ui/WaypointLogo';
@@ -30,7 +33,10 @@ const PUBLIC_ROUTES: AppRoute[] = [
   'forgot-password',
   'reset-password',
   'verify-email',
+<<<<<<< HEAD
   'verify-certificate',
+=======
+>>>>>>> origin/main
 ];
 
 const ALL_ROUTES: AppRoute[] = [
@@ -77,7 +83,10 @@ function WaypointRouter() {
       if (
         isPublicOrAuth &&
         route !== 'verify-email' &&
+<<<<<<< HEAD
         route !== 'verify-certificate' &&
+=======
+>>>>>>> origin/main
         (window.location.hash === '' ||
           route === 'login' ||
           route === 'register-student' ||
@@ -190,6 +199,7 @@ function WaypointRouter() {
     return <AuthPages route={route} onNavigate={navigate} onAuthenticated={handleAuthenticated} />;
   }
 
+<<<<<<< HEAD
   if (route === 'verify-certificate') {
     return (
       <CertificateVerificationPage
@@ -198,6 +208,8 @@ function WaypointRouter() {
     );
   }
 
+=======
+>>>>>>> origin/main
   return <LandingPage onNavigate={navigate} />;
 }
 

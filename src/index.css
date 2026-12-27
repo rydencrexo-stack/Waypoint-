@@ -413,7 +413,11 @@
   }
   to {
     opacity: 1;
+<<<<<<< HEAD
     transform: none;
+=======
+    transform: translateY(0);
+>>>>>>> origin/main
   }
 }
 
@@ -472,7 +476,11 @@
 }
 
 .wp-fade-up {
+<<<<<<< HEAD
   animation: wpFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+=======
+  animation: wpFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+>>>>>>> origin/main
 }
 
 .wp-pop-in {
@@ -480,7 +488,11 @@
 }
 
 .wp-step-forward {
+<<<<<<< HEAD
   animation: wpSlideInRight 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+=======
+  animation: wpSlideInRight 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+>>>>>>> origin/main
 }
 
 .wp-step-back {
@@ -574,6 +586,7 @@
   scrollbar-width: none;
 }
 
+<<<<<<< HEAD
 /* Fintech Earnings & Banking Wallet Surfaces */
 .wp-fintech-canvas {
   background:
@@ -693,6 +706,8 @@
   -webkit-touch-callout: none;
 }
 
+=======
+>>>>>>> origin/main
 @media (prefers-reduced-motion: reduce) {
   .wp-fade-up,
   .wp-pop-in,
@@ -700,14 +715,19 @@
   .wp-step-back,
   .wp-letter-pop,
   .wp-caret,
+<<<<<<< HEAD
   .wp-advance-bar,
   .wp-gif-pulse,
   .wp-gif-bounce,
   .wp-gif-shimmer {
+=======
+  .wp-advance-bar {
+>>>>>>> origin/main
     animation: none;
   }
   .wp-glass-card,
   .wp-glass-card-hover:hover,
+<<<<<<< HEAD
   .wp-fintech-card-hover:hover,
   .wp-btn-primary,
   .wp-btn-secondary,
@@ -717,6 +737,14 @@
     transition: none;
     transform: none;
     animation: none;
+=======
+  .wp-btn-primary,
+  .wp-btn-secondary,
+  .wp-btn-outline,
+  .wp-btn-danger {
+    transition: none;
+    transform: none;
+>>>>>>> origin/main
   }
   html {
     scroll-behavior: auto;

@@ -7,7 +7,10 @@ import {
   CheckCircle2,
   Compass,
   CreditCard,
+<<<<<<< HEAD
   Download,
+=======
+>>>>>>> origin/main
   ExternalLink,
   FileText,
   Flag,
@@ -30,13 +33,19 @@ import { useWaypoint } from '../services/dataStore';
 import type { Application, Project, UserAccount } from '../types/waypoint';
 import { cn, formatCurrency, formatDate } from '../lib/utils';
 import { calculateStudentReputation, matchProjectsForStudent } from '../lib/matching';
+<<<<<<< HEAD
 import { downloadCertificatePdf } from '../lib/certificatePdf';
+=======
+>>>>>>> origin/main
 import { DashboardShell, type NavItem } from './DashboardShell';
 import { MessagesView } from './MessagesView';
 import { ProjectWorkspace } from './ProjectWorkspace';
 import { ContributionHeatmap } from './ContributionHeatmap';
 import { SkillVerificationArena } from './SkillVerificationArena';
+<<<<<<< HEAD
 import { BadgeWallet } from './BadgeWallet';
+=======
+>>>>>>> origin/main
 import { EarningsAndInvoices } from './EarningsAndInvoices';
 import {
   BlockedUsersPanel,
@@ -77,7 +86,10 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
     conversations,
     skillAssessments,
     achievements,
+<<<<<<< HEAD
     certificates,
+=======
+>>>>>>> origin/main
     activityLogs,
     serverConfig,
     submitApplication,
@@ -195,7 +207,10 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
   const myReviews = reviews.filter((r) => r.revieweeId === user.uid && !r.hidden);
   const myAssessments = skillAssessments.filter((a) => a.userId === user.uid);
   const myAchievements = achievements.filter((a) => a.userId === user.uid);
+<<<<<<< HEAD
   const myCertificates = certificates.filter((c) => c.userId === user.uid);
+=======
+>>>>>>> origin/main
   const myActivityLogs = activityLogs.filter((l) => l.userId === user.uid);
 
   const totalEarned = myPayments
@@ -295,6 +310,7 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
   }, [profile]);
 
   const navItems: NavItem[] = [
+<<<<<<< HEAD
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
     { id: 'explore', label: 'Explore Projects', icon: Compass, group: 'Workspace' },
     { id: 'applications', label: 'My Applications', icon: FileText, badge: myApps.length, group: 'Projects' },
@@ -306,6 +322,19 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
     { id: 'earnings', label: 'Earnings', icon: CreditCard, group: 'Finance' },
     { id: 'profile', label: 'Profile', icon: User, group: 'Account' },
     { id: 'settings', label: 'Settings', icon: Settings, group: 'Account' },
+=======
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'explore', label: 'Explore Projects', icon: Compass },
+    { id: 'applications', label: 'My Applications', icon: FileText, badge: myApps.length },
+    { id: 'active', label: 'Active Projects', icon: Briefcase, badge: activeAssignments.length },
+    { id: 'completed', label: 'Completed', icon: CheckCircle2 },
+    { id: 'skills', label: 'Skill Arena', icon: ShieldCheck },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: myConversationsCount },
+    { id: 'earnings', label: 'Earnings', icon: CreditCard },
+    { id: 'portfolio', label: 'Portfolio', icon: FolderKanban },
+    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'settings', label: 'Settings', icon: Settings },
+>>>>>>> origin/main
   ];
 
   const handleRunAiMatch = async () => {
@@ -1126,6 +1155,7 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
                 onToggleLogVisibility={toggleActivityVisibility}
               />
 
+<<<<<<< HEAD
               {/* Clean White Cisco/Credly-Style Badge Wallet */}
               <BadgeWallet
                 certificates={myCertificates}
@@ -1134,6 +1164,8 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
                 title="Badge Wallet"
               />
 
+=======
+>>>>>>> origin/main
               {/* Dynamic Portfolio Projects */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -1430,6 +1462,7 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
                             </div>
                           </div>
                         ))}
+<<<<<<< HEAD
                         <div className="pt-2">
                           <BadgeWallet
                             certificates={myCertificates}
@@ -1439,6 +1472,8 @@ export function StudentDashboard({ user, onLogout }: StudentDashboardProps) {
                             compact
                           />
                         </div>
+=======
+>>>>>>> origin/main
                       </div>
                     ) : (
                       <div className="space-y-4">

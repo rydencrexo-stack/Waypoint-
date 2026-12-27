@@ -566,15 +566,21 @@ service cloud.firestore {
     function isValidSkillAssessment(data) {
       return data.keys().hasAll(['userId', 'skill', 'score', 'passed'])
         && data.keys().hasOnly([
+<<<<<<< HEAD
           'id', 'userId', 'skill', 'examId', 'category', 'difficulty',
           'score', 'correctCount', 'incorrectCount', 'totalQuestions',
           'passRequired', 'passed', 'durationSeconds', 'tabSwitchCount',
           'gradingMode', 'certificateId', 'breakdown', 'verificationSignature',
           'createdAt'
+=======
+          'id', 'userId', 'skill', 'score', 'correctCount', 'totalQuestions',
+          'passed', 'durationSeconds', 'createdAt'
+>>>>>>> origin/main
         ])
         && isOptionalStr(data, 'id', 128)
         && isValidId(data.userId)
         && isNonEmptyStr(data.skill, 80)
+<<<<<<< HEAD
         && isOptionalStr(data, 'examId', 80)
         && isOptionalStr(data, 'category', 80)
         && (!('difficulty' in data) || (data.difficulty in ['Beginner', 'Intermediate', 'Advanced']))
@@ -595,6 +601,14 @@ service cloud.firestore {
         && isOptionalStr(data, 'certificateId', 128)
         && (!('breakdown' in data) || data.breakdown is map)
         && isOptionalStr(data, 'verificationSignature', 200)
+=======
+        && (data.score is number && data.score >= 0 && data.score <= 100)
+        && (!('correctCount' in data) || (data.correctCount is number && data.correctCount >= 0))
+        && (!('totalQuestions' in data) || (data.totalQuestions is number && data.totalQuestions >= 1))
+        && data.passed is bool
+        && (data.passed == (data.score >= 75))
+        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0))
+>>>>>>> origin/main
         && isOptionalStr(data, 'createdAt', 64);
     }
 
@@ -609,6 +623,7 @@ service cloud.firestore {
         && isOptionalStr(data, 'earnedAt', 64);
     }
 
+<<<<<<< HEAD
     function isValidCertificate(data, certId) {
       return data.keys().hasAll([
           'id', 'verificationId', 'userId', 'studentName', 'skill',
@@ -643,6 +658,8 @@ service cloud.firestore {
         && isNonEmptyStr(data.issuedAt, 64);
     }
 
+=======
+>>>>>>> origin/main
     function isValidReputation(data, userId) {
       return data.keys().hasAll(['userId', 'overallScore'])
         && data.keys().hasOnly([
@@ -1181,6 +1198,7 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+<<<<<<< HEAD
     // Verified Skill Certificates (publicly verifiable by unique ID; zero PII stored)
     match /certificates/{certId} {
       allow get: if isValidId(certId);
@@ -1203,6 +1221,8 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+=======
+>>>>>>> origin/main
     // Reputation snapshots
     match /reputation/{userId} {
       allow get: if isValidId(userId);

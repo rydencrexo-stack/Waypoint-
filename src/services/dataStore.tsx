@@ -36,12 +36,18 @@ import type {
   BlockedUserRecord,
   BusinessOnboardingDraft,
   BusinessProfile,
+<<<<<<< HEAD
   CertificateRecord,
+=======
+>>>>>>> origin/main
   ChatMessage,
   ContributionActivityType,
   Conversation,
   DisputeRecord,
+<<<<<<< HEAD
   ExamGradeResult,
+=======
+>>>>>>> origin/main
   InvoiceRecord,
   Milestone,
   NotificationItem,
@@ -50,7 +56,10 @@ import type {
   PortfolioProjectItem,
   Project,
   ProjectStatus,
+<<<<<<< HEAD
   SkillDifficulty,
+=======
+>>>>>>> origin/main
   ReviewRecord,
   SavedStudentRecord,
   SkillAssessmentAttempt,
@@ -151,7 +160,10 @@ interface DataContextValue {
   verificationRequests: VerificationRequest[];
   skillAssessments: SkillAssessmentAttempt[];
   achievements: AchievementRecord[];
+<<<<<<< HEAD
   certificates: CertificateRecord[];
+=======
+>>>>>>> origin/main
   activityLogs: ActivityLogRecord[];
   users: UserAccount[];
 
@@ -329,6 +341,7 @@ interface DataContextValue {
     adminNote?: string
   ) => Promise<void>;
 
+<<<<<<< HEAD
   // Skill Assessments & Certificates
   recordSkillAssessment: (params: {
     skill: string;
@@ -350,6 +363,15 @@ interface DataContextValue {
     alreadyCertified: boolean;
   } | null>;
   verifyCertificateById: (certId: string) => Promise<CertificateRecord | null>;
+=======
+  // Skill Assessments
+  recordSkillAssessment: (params: {
+    skill: string;
+    correctCount: number;
+    totalQuestions: number;
+    durationSeconds: number;
+  }) => Promise<SkillAssessmentAttempt | null>;
+>>>>>>> origin/main
 
   // Admin Moderation
   setStudentVerification: (studentId: string, verified: boolean) => Promise<void>;
@@ -417,7 +439,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [verificationRequests, setVerificationRequests] = useState<VerificationRequest[]>([]);
   const [skillAssessments, setSkillAssessments] = useState<SkillAssessmentAttempt[]>([]);
   const [achievements, setAchievements] = useState<AchievementRecord[]>([]);
+<<<<<<< HEAD
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
+=======
+>>>>>>> origin/main
   const [activityLogs, setActivityLogs] = useState<ActivityLogRecord[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
 
@@ -780,6 +805,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       )
     );
 
+<<<<<<< HEAD
     // 6b. Verified Certificates (public, zero PII)
     unsubs.push(
       onSnapshot(
@@ -791,6 +817,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       )
     );
 
+=======
+>>>>>>> origin/main
     // 7. Activity Logs (GitHub heatmap — public + own + admin)
     unsubs.push(
       onSnapshot(
@@ -3040,6 +3068,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+<<<<<<< HEAD
   // --- SKILL ASSESSMENTS & CERTIFICATES ---
 
   const generateVerificationId = (): string => {
@@ -3077,14 +3106,27 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     totalQuestions: number;
     durationSeconds: number;
   }): Promise<{ attempt: SkillAssessmentAttempt; certificate: CertificateRecord | null } | null> => {
+=======
+  // --- SKILL ASSESSMENTS ---
+
+  const recordSkillAssessment = async (params: {
+    skill: string;
+    correctCount: number;
+    totalQuestions: number;
+    durationSeconds: number;
+  }): Promise<SkillAssessmentAttempt | null> => {
+>>>>>>> origin/main
     if (!currentUser || currentUser.role !== 'student') return null;
     const score = Math.round((params.correctCount / Math.max(1, params.totalQuestions)) * 100);
     const passed = score >= 75;
     const id = safeId('ska');
     const now = new Date().toISOString();
+<<<<<<< HEAD
     const difficulty: SkillDifficulty = params.difficulty || 'Intermediate';
     const assessmentType = params.assessmentType || 'mcq';
     const category = params.category || 'Technical';
+=======
+>>>>>>> origin/main
     const attempt: SkillAssessmentAttempt = {
       id,
       userId: currentUser.uid,
@@ -3099,6 +3141,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await setDoc(doc(db, 'skillAssessments', id), stripUndefined(attempt));
+<<<<<<< HEAD
       let certificate: CertificateRecord | null = null;
       if (passed) {
         const stu = students.find((s) => s.userId === currentUser.uid);
@@ -3110,6 +3153,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           await updateDoc(doc(db, 'studentProfiles', currentUser.uid), {
             verifiedSkills: nextVerified,
             skills: nextSkills,
+=======
+      if (passed) {
+        const stu = students.find((s) => s.userId === currentUser.uid);
+        const existingVerified = stu?.verifiedSkills || [];
+        if (!existingVerified.includes(params.skill)) {
+          await updateDoc(doc(db, 'studentProfiles', currentUser.uid), {
+            verifiedSkills: Array.from(new Set([...existingVerified, params.skill])),
+>>>>>>> origin/main
             updatedAt: now,
           });
         }
@@ -3119,6 +3170,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           userId: currentUser.uid,
           badgeKey: `verified_${params.skill.toLowerCase()}`,
           title: `Verified ${params.skill}`,
+<<<<<<< HEAD
           description: `Scored ${score}% (${difficulty}) on the WAYPOINT ${params.skill} ${assessmentType === 'coding' ? 'coding' : 'skill'} assessment.`,
           earnedAt: now,
         });
@@ -3148,12 +3200,29 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         toast.info(`Score: ${score}%. Reach 75% to earn the verified badge and certificate.`);
       }
       return { attempt, certificate };
+=======
+          description: `Scored ${score}% on the WAYPOINT ${params.skill} skill assessment.`,
+          earnedAt: now,
+        });
+        await logActivity({
+          type: 'assessment_passed',
+          label: `Passed ${params.skill} verification (${score}%)`,
+          relatedEntityId: id,
+          visibility: stu?.visibility?.heatmapPublic === false ? 'private' : 'public',
+        });
+        toast.success(`Verified ${params.skill} badge earned (${score}%)!`);
+      } else {
+        toast.info(`Score: ${score}%. Reach 75% to earn the verified badge.`);
+      }
+      return attempt;
+>>>>>>> origin/main
     } catch (err) {
       toast.error(formatReadableError(err, 'Could not record assessment attempt.'));
       return null;
     }
   };
 
+<<<<<<< HEAD
   const recordExamAttempt = async (params: {
     gradeResult: ExamGradeResult;
     certificationTitle: string;
@@ -3327,6 +3396,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+=======
+>>>>>>> origin/main
   // --- ADMIN MODERATION ---
 
   const setStudentVerification = async (studentId: string, verified: boolean) => {
@@ -3468,7 +3539,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       verificationRequests,
       skillAssessments,
       achievements,
+<<<<<<< HEAD
       certificates,
+=======
+>>>>>>> origin/main
       activityLogs,
       users,
       retrySync: () => {
@@ -3528,8 +3602,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       submitVerificationRequest,
       reviewVerificationRequest,
       recordSkillAssessment,
+<<<<<<< HEAD
       recordExamAttempt,
       verifyCertificateById,
+=======
+>>>>>>> origin/main
       setStudentVerification,
       setBusinessVerification,
       setAccountSuspension,
@@ -3568,13 +3645,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       verificationRequests,
       skillAssessments,
       achievements,
+<<<<<<< HEAD
       certificates,
+=======
+>>>>>>> origin/main
       activityLogs,
       users,
       isUserBlocked,
       subscribeConversationMessages,
       sendEmailIfConfigured,
+<<<<<<< HEAD
       verifyCertificateById,
+=======
+>>>>>>> origin/main
     ]
   );
 

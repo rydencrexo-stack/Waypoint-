@@ -465,16 +465,25 @@ export function BusinessDashboard({ user, onLogout }: BusinessDashboardProps) {
   };
 
   const navItems: NavItem[] = [
+<<<<<<< HEAD
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
     { id: 'post', label: editingProjectId ? 'Edit Project' : 'Post a Project', icon: FilePlus2, group: 'Workspace' },
     { id: 'my-projects', label: 'My Projects', icon: FolderOpen, badge: myProjects.length, group: 'Hiring' },
     { id: 'students', label: 'Find Talent', icon: Users, group: 'Hiring' },
     { id: 'collections', label: 'Saved & Lists', icon: Bookmark, badge: mySavedStudents.length, group: 'Hiring' },
+=======
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'post', label: editingProjectId ? 'Edit Project' : 'Post a Project', icon: FilePlus2 },
+    { id: 'my-projects', label: 'My Projects', icon: FolderOpen, badge: myProjects.length },
+    { id: 'students', label: 'Find Talent', icon: Users },
+    { id: 'collections', label: 'Saved & Lists', icon: Bookmark, badge: mySavedStudents.length },
+>>>>>>> origin/main
     {
       id: 'applications',
       label: 'Applications',
       icon: Briefcase,
       badge: myApps.filter((a) => ['submitted', 'under_review', 'shortlisted', 'negotiating'].includes(a.status)).length,
+<<<<<<< HEAD
       group: 'Operations',
     },
     { id: 'active', label: 'Active Hires', icon: Briefcase, badge: pendingApprovals, group: 'Operations' },
@@ -484,6 +493,16 @@ export function BusinessDashboard({ user, onLogout }: BusinessDashboardProps) {
     { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'Finance' },
     { id: 'profile', label: 'Business Profile', icon: Building2, group: 'Account' },
     { id: 'settings', label: 'Settings', icon: Settings, group: 'Account' },
+=======
+    },
+    { id: 'active', label: 'Active Hires', icon: Briefcase, badge: pendingApprovals },
+    { id: 'history', label: 'Hiring History', icon: History },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: myConversationsCount },
+    { id: 'payments', label: 'Payments', icon: CreditCard },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'profile', label: 'Business Profile', icon: Building2 },
+    { id: 'settings', label: 'Settings', icon: Settings },
+>>>>>>> origin/main
   ];
 
   const titleMap: Record<string, string> = {

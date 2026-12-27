@@ -22,7 +22,10 @@ import { useWaypoint } from '../services/dataStore';
 import type { UserAccount } from '../types/waypoint';
 import { cn, formatRelativeTime } from '../lib/utils';
 import { WaypointLogo } from './ui/WaypointLogo';
+<<<<<<< HEAD
 import { SidebarIcon } from './ui/SidebarIcons';
+=======
+>>>>>>> origin/main
 import { ImageWithFallback } from './ui/Primitives';
 import { ThemeMenuButton } from './ui/ThemeSwitcher';
 import { CommandSearchModal, SearchTriggerButton } from './ui/CommandSearch';
@@ -32,7 +35,10 @@ export interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
+<<<<<<< HEAD
   group?: string;
+=======
+>>>>>>> origin/main
 }
 
 interface DashboardShellProps {
@@ -142,6 +148,10 @@ export function DashboardShell({
   }, [navItems]);
 
   const renderMobileBtn = (item: NavItem) => {
+<<<<<<< HEAD
+=======
+    const Icon = item.icon;
+>>>>>>> origin/main
     const active = activeView === item.id;
     const shortLabel = item.label
       .replace(/^My /, '')
@@ -156,17 +166,29 @@ export function DashboardShell({
         type="button"
         onClick={() => onSelectView(item.id)}
         className={cn(
+<<<<<<< HEAD
           'wp-nav-btn relative flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl transition-all cursor-pointer min-w-0',
           active ? 'text-sky-400 font-semibold' : 'text-subtle-foreground hover:text-foreground'
+=======
+          'relative flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl transition-all cursor-pointer min-w-0',
+          active ? 'text-foreground font-semibold' : 'text-subtle-foreground hover:text-foreground'
+>>>>>>> origin/main
         )}
       >
         <div
           className={cn(
             'relative p-1 rounded-xl transition-all duration-200',
+<<<<<<< HEAD
             active && 'bg-sky-500/15'
           )}
         >
           <SidebarIcon id={item.id} active={active} className="w-[18px] h-[18px]" />
+=======
+            active && 'bg-elevated'
+          )}
+        >
+          <Icon className="w-4.5 h-4.5" />
+>>>>>>> origin/main
           {typeof item.badge === 'number' && item.badge > 0 && (
             <span className="absolute -top-1 -right-1.5 min-w-[14px] h-3.5 px-0.5 rounded-full bg-primary text-primary-foreground text-[9px] font-mono font-bold flex items-center justify-center">
               {item.badge}
@@ -237,6 +259,7 @@ export function DashboardShell({
           </div>
         </div>
 
+<<<<<<< HEAD
         <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 wp-no-scrollbar">
           {navItems.map((item, idx) => {
             const active = activeView === item.id;
@@ -306,6 +329,49 @@ export function DashboardShell({
                   )}
                 </button>
               </React.Fragment>
+=======
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onSelectView(item.id);
+                  setSidebarOpen(false);
+                }}
+                title={sidebarCollapsed ? item.label : undefined}
+                className={cn(
+                  'w-full flex items-center rounded-xl text-sm transition-all duration-200 cursor-pointer',
+                  sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3 py-2' : 'justify-between gap-2.5 px-3 py-2',
+                  active
+                    ? 'bg-selected-bg text-selected-fg font-semibold wp-btn-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-secondary/75'
+                )}
+              >
+                <span className={cn('flex items-center gap-2.5 min-w-0', sidebarCollapsed && 'lg:justify-center')}>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className={cn('truncate transition-opacity duration-200', sidebarCollapsed && 'lg:hidden')}>
+                    {item.label}
+                  </span>
+                </span>
+                {typeof item.badge === 'number' && item.badge > 0 && (
+                  <span
+                    className={cn(
+                      'font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded-full font-semibold',
+                      sidebarCollapsed && 'lg:hidden',
+                      active
+                        ? 'bg-background/20 text-selected-fg'
+                        : 'bg-elevated text-foreground'
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+>>>>>>> origin/main
             );
           })}
         </nav>

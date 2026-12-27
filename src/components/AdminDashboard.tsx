@@ -284,6 +284,7 @@ export function AdminDashboard({ user, onLogout }: AdminDashboardProps) {
   }, [projects, applications, disputes, reports, students, businesses]);
 
   const navItems: NavItem[] = [
+<<<<<<< HEAD
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Core' },
     { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'Core' },
     { id: 'students', label: 'Students', icon: GraduationCap, group: 'Directory' },
@@ -298,6 +299,22 @@ export function AdminDashboard({ user, onLogout }: AdminDashboardProps) {
     { id: 'reviews', label: 'Reviews', icon: MessageSquareWarning, group: 'Moderation' },
     { id: 'logs', label: 'Audit Log', icon: ScrollText, group: 'System' },
     { id: 'settings', label: 'Settings', icon: Settings, group: 'System' },
+=======
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'students', label: 'Students', icon: GraduationCap },
+    { id: 'businesses', label: 'Businesses', icon: Building2 },
+    { id: 'verification', label: 'Verification', icon: ShieldCheck, badge: pendingVerifications },
+    { id: 'projects', label: 'Projects', icon: FolderOpen },
+    { id: 'applications', label: 'Applications', icon: FileText },
+    { id: 'workspaces', label: 'Workspaces', icon: Briefcase },
+    { id: 'payments', label: 'Payments', icon: CreditCard },
+    { id: 'disputes', label: 'Disputes', icon: AlertTriangle, badge: openDisputes.length },
+    { id: 'safety', label: 'Safety & Flags', icon: Flag, badge: openReports.length + fraudFlags.length },
+    { id: 'reviews', label: 'Reviews', icon: MessageSquareWarning },
+    { id: 'logs', label: 'Audit Log', icon: ScrollText },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'settings', label: 'Settings', icon: Settings },
+>>>>>>> origin/main
   ];
 
   const handleResolveDispute = async (e: React.FormEvent) => {

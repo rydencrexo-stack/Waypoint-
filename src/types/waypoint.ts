@@ -498,6 +498,7 @@ export interface SkillAssessmentAttempt {
   id: string;
   userId: string;
   skill: string;
+<<<<<<< HEAD
   examId?: string;
   category?: string;
   difficulty?: SkillDifficulty;
@@ -520,6 +521,13 @@ export interface SkillAssessmentAttempt {
     sqlTotal: number;
   };
   verificationSignature?: string;
+=======
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  passed: boolean;
+  durationSeconds?: number;
+>>>>>>> origin/main
   createdAt: string;
 }
 
@@ -633,6 +641,7 @@ export interface BusinessOnboardingDraft {
   orgSize: string;
 }
 
+<<<<<<< HEAD
 export type SkillDifficulty = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export type CodingLanguage = 'javascript' | 'python' | 'java' | 'cpp';
@@ -795,6 +804,8 @@ export interface CertificateRecord {
   issuedAt: string;
 }
 
+=======
+>>>>>>> origin/main
 export type AppRoute =
   | 'landing'
   | 'login'
@@ -803,7 +814,10 @@ export type AppRoute =
   | 'forgot-password'
   | 'reset-password'
   | 'verify-email'
+<<<<<<< HEAD
   | 'verify-certificate'
+=======
+>>>>>>> origin/main
   | 'onboarding-student'
   | 'onboarding-business'
   | 'student-dashboard'
