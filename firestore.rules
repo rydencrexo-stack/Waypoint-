@@ -563,55 +563,40 @@ service cloud.firestore {
         && isOptionalStr(data, 'updatedAt', 64);
     }
 
-    function isValidSkillAssessment(data) {
-      return data.keys().hasAll(['userId', 'skill', 'score', 'passed'])
-        && data.keys().hasOnly([
-<<<<<<< HEAD
-          'id', 'userId', 'skill', 'examId', 'category', 'difficulty',
-          'score', 'correctCount', 'incorrectCount', 'totalQuestions',
-          'passRequired', 'passed', 'durationSeconds', 'tabSwitchCount',
-          'gradingMode', 'certificateId', 'breakdown', 'verificationSignature',
-          'createdAt'
-=======
-          'id', 'userId', 'skill', 'score', 'correctCount', 'totalQuestions',
-          'passed', 'durationSeconds', 'createdAt'
->>>>>>> origin/main
-        ])
-        && isOptionalStr(data, 'id', 128)
-        && isValidId(data.userId)
-        && isNonEmptyStr(data.skill, 80)
-<<<<<<< HEAD
-        && isOptionalStr(data, 'examId', 80)
-        && isOptionalStr(data, 'category', 80)
-        && (!('difficulty' in data) || (data.difficulty in ['Beginner', 'Intermediate', 'Advanced']))
-        && (data.score is number && data.score >= 0 && data.score <= 100)
-        && (!('correctCount' in data) || (data.correctCount is number && data.correctCount >= 0))
-        && (!('incorrectCount' in data) || (data.incorrectCount is number && data.incorrectCount >= 0))
-        && (!('totalQuestions' in data) || (data.totalQuestions is number && data.totalQuestions >= 1))
-        && (!('passRequired' in data) || (data.passRequired is number && data.passRequired >= 1))
-        && data.passed is bool
-        && (
-          ('passRequired' in data && 'correctCount' in data)
-            ? (data.passed == (data.correctCount >= data.passRequired))
-            : (data.passed == (data.score >= 75))
-        )
-        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0))
-        && (!('tabSwitchCount' in data) || (data.tabSwitchCount is number && data.tabSwitchCount >= 0))
-        && (!('gradingMode' in data) || (data.gradingMode in ['server-verified', 'sandbox-verified']))
-        && isOptionalStr(data, 'certificateId', 128)
-        && (!('breakdown' in data) || data.breakdown is map)
-        && isOptionalStr(data, 'verificationSignature', 200)
-=======
-        && (data.score is number && data.score >= 0 && data.score <= 100)
-        && (!('correctCount' in data) || (data.correctCount is number && data.correctCount >= 0))
-        && (!('totalQuestions' in data) || (data.totalQuestions is number && data.totalQuestions >= 1))
-        && data.passed is bool
-        && (data.passed == (data.score >= 75))
-        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0))
->>>>>>> origin/main
-        && isOptionalStr(data, 'createdAt', 64);
-    }
-
+   function isValidSkillAssessment(data) {
+  return data.keys().hasAll(['userId', 'skill', 'score', 'passed'])
+    && data.keys().hasOnly([
+      'id', 'userId', 'skill', 'examId', 'category', 'difficulty',
+      'score', 'correctCount', 'incorrectCount', 'totalQuestions',
+      'passRequired', 'passed', 'durationSeconds', 'tabSwitchCount',
+      'gradingMode', 'certificateId', 'breakdown', 'verificationSignature',
+      'createdAt'
+    ])
+    && isOptionalStr(data, 'id', 128)
+    && isValidId(data.userId)
+    && isNonEmptyStr(data.skill, 80)
+    && isOptionalStr(data, 'examId', 80)
+    && isOptionalStr(data, 'category', 80)
+    && (!('difficulty' in data) || data.difficulty in ['Beginner', 'Intermediate', 'Advanced'])
+    && (data.score is number && data.score >= 0 && data.score <= 100)
+    && (!('correctCount' in data) || (data.correctCount is number && data.correctCount >= 0))
+    && (!('incorrectCount' in data) || (data.incorrectCount is number && data.incorrectCount >= 0))
+    && (!('totalQuestions' in data) || (data.totalQuestions is number && data.totalQuestions >= 1))
+    && (!('passRequired' in data) || (data.passRequired is number && data.passRequired >= 1))
+    && data.passed is bool
+    && (
+      ('passRequired' in data && 'correctCount' in data)
+        ? (data.passed == (data.correctCount >= data.passRequired))
+        : (data.passed == (data.score >= 75))
+    )
+    && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0))
+    && (!('tabSwitchCount' in data) || (data.tabSwitchCount is number && data.tabSwitchCount >= 0))
+    && (!('gradingMode' in data) || data.gradingMode in ['server-verified', 'sandbox-verified'])
+    && isOptionalStr(data, 'certificateId', 128)
+    && (!('breakdown' in data) || data.breakdown is map)
+    && isOptionalStr(data, 'verificationSignature', 200)
+    && isOptionalStr(data, 'createdAt', 64);
+}
     function isValidAchievement(data) {
       return data.keys().hasAll(['userId', 'badgeKey', 'title'])
         && data.keys().hasOnly(['id', 'userId', 'badgeKey', 'title', 'description', 'earnedAt'])
@@ -623,7 +608,6 @@ service cloud.firestore {
         && isOptionalStr(data, 'earnedAt', 64);
     }
 
-<<<<<<< HEAD
     function isValidCertificate(data, certId) {
       return data.keys().hasAll([
           'id', 'verificationId', 'userId', 'studentName', 'skill',
@@ -657,9 +641,6 @@ service cloud.firestore {
         && isOptionalStr(data, 'verificationSignature', 200)
         && isNonEmptyStr(data.issuedAt, 64);
     }
-
-=======
->>>>>>> origin/main
     function isValidReputation(data, userId) {
       return data.keys().hasAll(['userId', 'overallScore'])
         && data.keys().hasOnly([
@@ -1198,8 +1179,6 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-<<<<<<< HEAD
-    // Verified Skill Certificates (publicly verifiable by unique ID; zero PII stored)
     match /certificates/{certId} {
       allow get: if isValidId(certId);
       allow list: if true;
@@ -1209,7 +1188,8 @@ service cloud.firestore {
 
     // Duplicate certificate lock docs (prevents issuing multiple certificates for same user + exam + difficulty)
     match /certificateLocks/{lockId} {
-      allow get: if isValidId(lockId) && isSignedIn();
+      allow get: if isValidId(lockId) && isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isValidId(lockId) && isSignedIn()
         && incoming().keys().hasAll(['userId', 'examId', 'difficulty', 'certificateId', 'createdAt'])
         && incoming().keys().hasOnly(['userId', 'examId', 'difficulty', 'certificateId', 'createdAt'])
@@ -1220,9 +1200,6 @@ service cloud.firestore {
         && isNonEmptyStr(incoming().createdAt, 64);
       allow update, delete: if isAdmin();
     }
-
-=======
->>>>>>> origin/main
     // Reputation snapshots
     match /reputation/{userId} {
       allow get: if isValidId(userId);

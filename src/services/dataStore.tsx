@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -9,7 +17,7 @@ import {
   signOut as firebaseSignOut,
   updateProfile,
   type User as FirebaseUser,
-} from 'firebase/auth';
+} from "firebase/auth";
 import {
   collection,
   deleteDoc,
@@ -24,8 +32,8 @@ import {
   where,
   writeBatch,
   type Unsubscribe,
-} from 'firebase/firestore';
-import { toast } from 'sonner';
+} from "firebase/firestore";
+import { toast } from "sonner";
 import type {
   AchievementRecord,
   ActivityLogRecord,
@@ -62,9 +70,9 @@ import type {
   UserReport,
   VerificationRequest,
   WithdrawalRequest,
-} from '../types/waypoint';
-import { safeId } from '../lib/utils';
-import { calculateStudentReputation } from '../lib/matching';
+} from "../types/waypoint";
+import { safeId } from "../lib/utils";
+import { calculateStudentReputation } from "../lib/matching";
 import {
   auth,
   authPersistenceReady,
@@ -74,9 +82,9 @@ import {
   testConnection,
   uploadStorageFile,
   type ConnectionStatus,
-} from './firebase';
+} from "./firebase";
 
-const ADMIN_EMAIL = 'atharva.main.co@gmail.com';
+const ADMIN_EMAIL = "atharva.main.co@gmail.com";
 
 const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   emailApplications: true,
@@ -98,7 +106,7 @@ function stripUndefined<T>(obj: T): T {
   if (Array.isArray(obj)) {
     return obj.map((item) => stripUndefined(item)) as unknown as T;
   }
-  if (obj && typeof obj === 'object') {
+  if (obj && typeof obj === "object") {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
       if (v !== undefined) {
@@ -110,7 +118,11 @@ function stripUndefined<T>(obj: T): T {
   return obj;
 }
 
-function mergeById<T>(existing: T[], incoming: T[], keyOf: (item: T) => string): T[] {
+function mergeById<T>(
+  existing: T[],
+  incoming: T[],
+  keyOf: (item: T) => string,
+): T[] {
   const map = new Map<string, T>();
   for (const item of existing) map.set(keyOf(item), item);
   for (const item of incoming) map.set(keyOf(item), item);
@@ -159,14 +171,19 @@ interface DataContextValue {
   clearDbError: () => void;
 
   // Real Firebase Auth actions
-  signInWithGoogle: (intendedRole: 'student' | 'business' | 'admin') => Promise<UserAccount | null>;
+  signInWithGoogle: (
+    intendedRole: "student" | "business" | "admin",
+  ) => Promise<UserAccount | null>;
   registerWithEmailPassword: (params: {
-    role: 'student' | 'business';
+    role: "student" | "business";
     email: string;
     password: string;
     name: string;
   }) => Promise<UserAccount | null>;
-  signInWithEmailPassword: (email: string, password: string) => Promise<UserAccount | null>;
+  signInWithEmailPassword: (
+    email: string,
+    password: string,
+  ) => Promise<UserAccount | null>;
   sendPasswordReset: (email: string) => Promise<boolean>;
   resendEmailVerification: () => Promise<boolean>;
   refreshAuthUser: () => Promise<void>;
@@ -175,26 +192,57 @@ interface DataContextValue {
 
   // Onboarding drafts (in-memory + onboardingStep in Firestore) & completion
   getStudentDraft: (uid: string) => Partial<StudentOnboardingDraft>;
-  saveStudentDraft: (uid: string, draft: Partial<StudentOnboardingDraft>, step: number) => void;
-  completeStudentOnboarding: (uid: string, draft: StudentOnboardingDraft) => Promise<void>;
+  saveStudentDraft: (
+    uid: string,
+    draft: Partial<StudentOnboardingDraft>,
+    step: number,
+  ) => void;
+  completeStudentOnboarding: (
+    uid: string,
+    draft: StudentOnboardingDraft,
+  ) => Promise<void>;
 
   getBusinessDraft: (uid: string) => Partial<BusinessOnboardingDraft>;
-  saveBusinessDraft: (uid: string, draft: Partial<BusinessOnboardingDraft>, step: number) => void;
-  completeBusinessOnboarding: (uid: string, draft: BusinessOnboardingDraft) => Promise<void>;
+  saveBusinessDraft: (
+    uid: string,
+    draft: Partial<BusinessOnboardingDraft>,
+    step: number,
+  ) => void;
+  completeBusinessOnboarding: (
+    uid: string,
+    draft: BusinessOnboardingDraft,
+  ) => Promise<void>;
 
   // Profile & Portfolio
-  updateStudentProfile: (uid: string, patch: Partial<StudentProfile>) => Promise<void>;
-  updateBusinessProfile: (uid: string, patch: Partial<BusinessProfile>) => Promise<void>;
+  updateStudentProfile: (
+    uid: string,
+    patch: Partial<StudentProfile>,
+  ) => Promise<void>;
+  updateBusinessProfile: (
+    uid: string,
+    patch: Partial<BusinessProfile>,
+  ) => Promise<void>;
   uploadAvatar: (file: File) => Promise<string | null>;
-  addPortfolioProject: (item: Omit<PortfolioProjectItem, 'id' | 'createdAt'>) => Promise<void>;
+  addPortfolioProject: (
+    item: Omit<PortfolioProjectItem, "id" | "createdAt">,
+  ) => Promise<void>;
   removePortfolioProject: (portfolioId: string) => Promise<void>;
-  toggleActivityVisibility: (logId: string, visibility: 'public' | 'private') => Promise<void>;
+  toggleActivityVisibility: (
+    logId: string,
+    visibility: "public" | "private",
+  ) => Promise<void>;
 
   // Projects
   createProject: (
-    project: Omit<Project, 'id' | 'applicantsCount' | 'bidsCount' | 'createdAt' | 'updatedAt'>
+    project: Omit<
+      Project,
+      "id" | "applicantsCount" | "bidsCount" | "createdAt" | "updatedAt"
+    >,
   ) => Promise<Project | null>;
-  updateProjectStatus: (projectId: string, status: ProjectStatus) => Promise<void>;
+  updateProjectStatus: (
+    projectId: string,
+    status: ProjectStatus,
+  ) => Promise<void>;
   updateProject: (projectId: string, patch: Partial<Project>) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
 
@@ -220,14 +268,19 @@ interface DataContextValue {
   updateApplicationStatus: (
     appId: string,
     status: ApplicationStatus,
-    negotiationNote?: string
+    negotiationNote?: string,
   ) => Promise<void>;
   hireApplicant: (params: {
     appId: string;
     agreedBudget: number;
     deadline: string;
     roleName?: string;
-    milestones: { title: string; description: string; amount: number; dueDate: string }[];
+    milestones: {
+      title: string;
+      description: string;
+      amount: number;
+      dueDate: string;
+    }[];
   }) => Promise<Assignment | null>;
 
   // Workspace, Milestones & Deliverables
@@ -236,13 +289,13 @@ interface DataContextValue {
     milestoneId: string,
     note: string,
     link: string,
-    file?: File | null
+    file?: File | null,
   ) => Promise<boolean>;
   reviewMilestone: (
     assignmentId: string,
     milestoneId: string,
     approved: boolean,
-    revisionNote?: string
+    revisionNote?: string,
   ) => Promise<boolean>;
 
   // Real-time Messaging
@@ -256,14 +309,17 @@ interface DataContextValue {
   subscribeConversationMessages: (
     conversationId: string,
     onData: (msgs: ChatMessage[]) => void,
-    onError: (msg: string) => void
+    onError: (msg: string) => void,
   ) => Unsubscribe;
   sendMessage: (
     conversationId: string,
     text: string,
-    attachmentFile?: File | null
+    attachmentFile?: File | null,
   ) => Promise<boolean>;
-  markConversationRead: (conversationId: string, messages: ChatMessage[]) => Promise<void>;
+  markConversationRead: (
+    conversationId: string,
+    messages: ChatMessage[],
+  ) => Promise<void>;
   isUserBlocked: (otherUserId: string) => boolean;
 
   // Earnings & Withdrawals
@@ -289,21 +345,28 @@ interface DataContextValue {
   }) => Promise<boolean>;
   resolveDispute: (
     disputeId: string,
-    status: 'reviewing' | 'resolved',
+    status: "reviewing" | "resolved",
     resolution?: string,
-    nextAssignmentStatus?: AssignmentStatus
+    nextAssignmentStatus?: AssignmentStatus,
   ) => Promise<void>;
 
   // Saved Students & Talent Collections
   toggleSaveStudent: (student: StudentProfile) => Promise<void>;
   createTalentCollection: (name: string, description?: string) => Promise<void>;
-  updateTalentCollection: (collectionId: string, patch: Partial<TalentCollection>) => Promise<void>;
+  updateTalentCollection: (
+    collectionId: string,
+    patch: Partial<TalentCollection>,
+  ) => Promise<void>;
   deleteTalentCollection: (collectionId: string) => Promise<void>;
-  inviteStudentToProject: (student: StudentProfile, project: Project, note?: string) => Promise<boolean>;
+  inviteStudentToProject: (
+    student: StudentProfile,
+    project: Project,
+    note?: string,
+  ) => Promise<boolean>;
 
   // Safety: Reports & Blocking
   submitReport: (params: {
-    targetType: UserReport['targetType'];
+    targetType: UserReport["targetType"];
     targetId: string;
     targetLabel?: string;
     reason: string;
@@ -311,8 +374,8 @@ interface DataContextValue {
   }) => Promise<boolean>;
   moderateReport: (
     reportId: string,
-    status: UserReport['status'],
-    adminNote?: string
+    status: UserReport["status"],
+    adminNote?: string,
   ) => Promise<void>;
   blockUser: (targetId: string, targetName?: string) => Promise<boolean>;
   unblockUser: (targetId: string) => Promise<void>;
@@ -325,8 +388,8 @@ interface DataContextValue {
   }) => Promise<boolean>;
   reviewVerificationRequest: (
     requestId: string,
-    decision: 'approved' | 'rejected',
-    adminNote?: string
+    decision: "approved" | "rejected",
+    adminNote?: string,
   ) => Promise<void>;
 
   // Skill Assessments & Certificates
@@ -334,11 +397,14 @@ interface DataContextValue {
     skill: string;
     category?: string;
     difficulty?: SkillDifficulty;
-    assessmentType?: 'mcq' | 'coding';
+    assessmentType?: "mcq" | "coding";
     correctCount: number;
     totalQuestions: number;
     durationSeconds: number;
-  }) => Promise<{ attempt: SkillAssessmentAttempt; certificate: CertificateRecord | null } | null>;
+  }) => Promise<{
+    attempt: SkillAssessmentAttempt;
+    certificate: CertificateRecord | null;
+  } | null>;
   recordExamAttempt: (params: {
     gradeResult: ExamGradeResult;
     certificationTitle: string;
@@ -352,14 +418,23 @@ interface DataContextValue {
   verifyCertificateById: (certId: string) => Promise<CertificateRecord | null>;
 
   // Admin Moderation
-  setStudentVerification: (studentId: string, verified: boolean) => Promise<void>;
-  setBusinessVerification: (businessId: string, verified: boolean) => Promise<void>;
-  setAccountSuspension: (
-    role: 'student' | 'business',
-    targetId: string,
-    suspended: boolean
+  setStudentVerification: (
+    studentId: string,
+    verified: boolean,
   ) => Promise<void>;
-  moderatePayment: (paymentId: string, status: PaymentRecord['status']) => Promise<void>;
+  setBusinessVerification: (
+    businessId: string,
+    verified: boolean,
+  ) => Promise<void>;
+  setAccountSuspension: (
+    role: "student" | "business",
+    targetId: string,
+    suspended: boolean,
+  ) => Promise<void>;
+  moderatePayment: (
+    paymentId: string,
+    status: PaymentRecord["status"],
+  ) => Promise<void>;
   moderateReview: (reviewId: string, hidden: boolean) => Promise<void>;
 
   // Notifications
@@ -367,7 +442,11 @@ interface DataContextValue {
   markAllNotificationsRead: () => Promise<void>;
 
   // Optional transactional email dispatch
-  sendEmailIfConfigured: (to: string, subject: string, text: string) => Promise<void>;
+  sendEmailIfConfigured: (
+    to: string,
+    subject: string,
+    text: string,
+  ) => Promise<void>;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -383,8 +462,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>({
     checked: false,
     connected: false,
-    status: 'checking',
-    message: 'Checking Firestore connection...',
+    status: "checking",
+    message: "Checking Firestore connection...",
   });
 
   const [serverConfig, setServerConfig] = useState<ServerConfig>({
@@ -411,23 +490,33 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [disputes, setDisputes] = useState<DisputeRecord[]>([]);
   const [savedStudents, setSavedStudents] = useState<SavedStudentRecord[]>([]);
-  const [talentCollections, setTalentCollections] = useState<TalentCollection[]>([]);
+  const [talentCollections, setTalentCollections] = useState<
+    TalentCollection[]
+  >([]);
   const [reports, setReports] = useState<UserReport[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<BlockedUserRecord[]>([]);
-  const [verificationRequests, setVerificationRequests] = useState<VerificationRequest[]>([]);
-  const [skillAssessments, setSkillAssessments] = useState<SkillAssessmentAttempt[]>([]);
+  const [verificationRequests, setVerificationRequests] = useState<
+    VerificationRequest[]
+  >([]);
+  const [skillAssessments, setSkillAssessments] = useState<
+    SkillAssessmentAttempt[]
+  >([]);
   const [achievements, setAchievements] = useState<AchievementRecord[]>([]);
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLogRecord[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
 
   // In-memory onboarding drafts (never used as auth/database replacement)
-  const studentDraftsRef = useRef<Record<string, Partial<StudentOnboardingDraft>>>({});
-  const businessDraftsRef = useRef<Record<string, Partial<BusinessOnboardingDraft>>>({});
+  const studentDraftsRef = useRef<
+    Record<string, Partial<StudentOnboardingDraft>>
+  >({});
+  const businessDraftsRef = useRef<
+    Record<string, Partial<BusinessOnboardingDraft>>
+  >({});
 
   // Check backend config flags on mount
   useEffect(() => {
-    fetch('/api/health')
+    fetch("/api/health")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) {
@@ -460,16 +549,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     async (to: string, subject: string, text: string) => {
       if (!serverConfig.emailConfigured || !to) return;
       try {
-        await fetch('/api/email/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        await fetch("/api/email/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ to, subject, text }),
         });
       } catch {
         // Non-blocking notification email
       }
     },
-    [serverConfig.emailConfigured]
+    [serverConfig.emailConfigured],
   );
 
   // Persistent Firebase Auth initialization
@@ -488,17 +577,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         try {
-          const userSnap = await getDoc(doc(db, 'users', fbUser.uid));
+          const userSnap = await getDoc(doc(db, "users", fbUser.uid));
           if (userSnap.exists()) {
             const acct = userSnap.data() as UserAccount;
             const mergedAcct: UserAccount = {
               ...acct,
               emailVerified: fbUser.emailVerified,
-              notificationPrefs: acct.notificationPrefs || DEFAULT_NOTIFICATION_PREFS,
+              notificationPrefs:
+                acct.notificationPrefs || DEFAULT_NOTIFICATION_PREFS,
             };
             setCurrentUser(mergedAcct);
             // Update lastSeenAt best-effort
-            updateDoc(doc(db, 'users', fbUser.uid), {
+            updateDoc(doc(db, "users", fbUser.uid), {
               lastSeenAt: new Date().toISOString(),
               emailVerified: fbUser.emailVerified,
               updatedAt: new Date().toISOString(),
@@ -508,13 +598,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             setCurrentUser({
               uid: fbUser.uid,
               email: fbUser.email,
-              displayName: fbUser.displayName || 'WAYPOINT Administrator',
-              role: 'admin',
-              onboardingStatus: 'completed',
+              displayName: fbUser.displayName || "WAYPOINT Administrator",
+              role: "admin",
+              onboardingStatus: "completed",
               onboardingStep: 1,
               verified: true,
               emailVerified: true,
-              status: 'active',
+              status: "active",
               avatarUrl: fbUser.photoURL || undefined,
               notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
               createdAt: now,
@@ -525,24 +615,32 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             const now = new Date().toISOString();
             const fallbackUser: UserAccount = {
               uid: fbUser.uid,
-              email: fbUser.email || '',
-              displayName: fbUser.displayName || 'WAYPOINT User',
-              role: 'student',
-              onboardingStatus: 'not_started',
+              email: fbUser.email || "",
+              displayName: fbUser.displayName || "WAYPOINT User",
+              role: "student",
+              onboardingStatus: "not_started",
               onboardingStep: 0,
               verified: false,
               emailVerified: fbUser.emailVerified,
-              status: 'active',
+              status: "active",
               avatarUrl: fbUser.photoURL || undefined,
               notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
               createdAt: now,
               updatedAt: now,
             };
-            await setDoc(doc(db, 'users', fbUser.uid), stripUndefined(fallbackUser));
+            await setDoc(
+              doc(db, "users", fbUser.uid),
+              stripUndefined(fallbackUser),
+            );
             setCurrentUser(fallbackUser);
           }
         } catch (err) {
-          setDbError(formatReadableError(err, 'Unable to load your user profile from Firestore.'));
+          setDbError(
+            formatReadableError(
+              err,
+              "Unable to load your user profile from Firestore.",
+            ),
+          );
         } finally {
           setAuthReady(true);
         }
@@ -588,56 +686,68 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       setDbError(`${label}: ${msg}`);
     };
 
-    const isAdmin = currentUser?.role === 'admin';
+    const isAdmin = currentUser?.role === "admin";
     const uid = currentUser?.uid;
 
     // 1. Public marketplace projects
     if (isAdmin) {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'projects'), limit(150)),
+          query(collection(db, "projects"), limit(150)),
           (snap) => {
-            setProjects(snap.docs.map((d) => ({ ...(d.data() as Project), id: d.id })));
+            setProjects(
+              snap.docs.map((d) => ({ ...(d.data() as Project), id: d.id })),
+            );
             setLoadingData(false);
           },
-          onErr('projects')
-        )
+          onErr("projects"),
+        ),
       );
     } else {
       unsubs.push(
         onSnapshot(
           query(
-            collection(db, 'projects'),
-            where('status', 'in', ['open', 'in_progress', 'completed']),
-            limit(100)
+            collection(db, "projects"),
+            where("status", "in", ["open", "in_progress", "completed"]),
+            limit(100),
           ),
           (snap) => {
-            const pub = snap.docs.map((d) => ({ ...(d.data() as Project), id: d.id }));
+            const pub = snap.docs.map((d) => ({
+              ...(d.data() as Project),
+              id: d.id,
+            }));
             setProjects((prev) =>
               mergeById(
                 prev.filter((p) => p.ownerId === uid),
                 pub,
-                (p) => p.id
-              )
+                (p) => p.id,
+              ),
             );
             setLoadingData(false);
           },
           (err) => {
-            onErr('projects')(err);
+            onErr("projects")(err);
             setLoadingData(false);
-          }
-        )
+          },
+        ),
       );
       if (uid) {
         unsubs.push(
           onSnapshot(
-            query(collection(db, 'projects'), where('ownerId', '==', uid), limit(60)),
+            query(
+              collection(db, "projects"),
+              where("ownerId", "==", uid),
+              limit(60),
+            ),
             (snap) => {
-              const mine = snap.docs.map((d) => ({ ...(d.data() as Project), id: d.id }));
+              const mine = snap.docs.map((d) => ({
+                ...(d.data() as Project),
+                id: d.id,
+              }));
               setProjects((prev) => mergeById(prev, mine, (p) => p.id));
             },
-            onErr('my projects')
-          )
+            onErr("my projects"),
+          ),
         );
       }
     }
@@ -646,39 +756,45 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'studentProfiles'), limit(150))
+          ? query(collection(db, "studentProfiles"), limit(150))
           : query(
-              collection(db, 'studentProfiles'),
-              where('onboardingStatus', '==', 'completed'),
-              limit(100)
+              collection(db, "studentProfiles"),
+              where("onboardingStatus", "==", "completed"),
+              limit(100),
             ),
         (snap) => {
-          const list = snap.docs.map((d) => ({ ...(d.data() as StudentProfile), userId: d.id }));
+          const list = snap.docs.map((d) => ({
+            ...(d.data() as StudentProfile),
+            userId: d.id,
+          }));
           setStudents((prev) =>
             isAdmin
               ? list
               : mergeById(
                   prev.filter((s) => s.userId === uid),
                   list,
-                  (s) => s.userId
-                )
+                  (s) => s.userId,
+                ),
           );
         },
-        onErr('studentProfiles')
-      )
+        onErr("studentProfiles"),
+      ),
     );
     if (uid && !isAdmin) {
       unsubs.push(
         onSnapshot(
-          doc(db, 'studentProfiles', uid),
+          doc(db, "studentProfiles", uid),
           (snap) => {
             if (snap.exists()) {
-              const me = { ...(snap.data() as StudentProfile), userId: snap.id };
+              const me = {
+                ...(snap.data() as StudentProfile),
+                userId: snap.id,
+              };
               setStudents((prev) => mergeById(prev, [me], (s) => s.userId));
             }
           },
-          () => {}
-        )
+          () => {},
+        ),
       );
     }
 
@@ -686,39 +802,45 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'businessProfiles'), limit(150))
+          ? query(collection(db, "businessProfiles"), limit(150))
           : query(
-              collection(db, 'businessProfiles'),
-              where('onboardingStatus', '==', 'completed'),
-              limit(100)
+              collection(db, "businessProfiles"),
+              where("onboardingStatus", "==", "completed"),
+              limit(100),
             ),
         (snap) => {
-          const list = snap.docs.map((d) => ({ ...(d.data() as BusinessProfile), userId: d.id }));
+          const list = snap.docs.map((d) => ({
+            ...(d.data() as BusinessProfile),
+            userId: d.id,
+          }));
           setBusinesses((prev) =>
             isAdmin
               ? list
               : mergeById(
                   prev.filter((b) => b.userId === uid),
                   list,
-                  (b) => b.userId
-                )
+                  (b) => b.userId,
+                ),
           );
         },
-        onErr('businessProfiles')
-      )
+        onErr("businessProfiles"),
+      ),
     );
     if (uid && !isAdmin) {
       unsubs.push(
         onSnapshot(
-          doc(db, 'businessProfiles', uid),
+          doc(db, "businessProfiles", uid),
           (snap) => {
             if (snap.exists()) {
-              const me = { ...(snap.data() as BusinessProfile), userId: snap.id };
+              const me = {
+                ...(snap.data() as BusinessProfile),
+                userId: snap.id,
+              };
               setBusinesses((prev) => mergeById(prev, [me], (b) => b.userId));
             }
           },
-          () => {}
-        )
+          () => {},
+        ),
       );
     }
 
@@ -726,102 +848,150 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'reviews'), limit(150))
-          : query(collection(db, 'reviews'), where('hidden', '==', false), limit(100)),
+          ? query(collection(db, "reviews"), limit(150))
+          : query(
+              collection(db, "reviews"),
+              where("hidden", "==", false),
+              limit(100),
+            ),
         (snap) => {
-          setReviews(snap.docs.map((d) => ({ ...(d.data() as ReviewRecord), id: d.id })));
+          setReviews(
+            snap.docs.map((d) => ({ ...(d.data() as ReviewRecord), id: d.id })),
+          );
         },
-        onErr('reviews')
-      )
+        onErr("reviews"),
+      ),
     );
 
     // 5. Skill assessments (passed public + own attempts)
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'skillAssessments'), limit(150))
-          : query(collection(db, 'skillAssessments'), where('passed', '==', true), limit(100)),
+          ? query(collection(db, "skillAssessments"), limit(150))
+          : query(
+              collection(db, "skillAssessments"),
+              where("passed", "==", true),
+              limit(100),
+            ),
         (snap) => {
-          const passed = snap.docs.map((d) => ({ ...(d.data() as SkillAssessmentAttempt), id: d.id }));
+          const passed = snap.docs.map((d) => ({
+            ...(d.data() as SkillAssessmentAttempt),
+            id: d.id,
+          }));
           setSkillAssessments((prev) =>
             isAdmin
               ? passed
               : mergeById(
                   prev.filter((a) => a.userId === uid),
                   passed,
-                  (a) => a.id
-                )
+                  (a) => a.id,
+                ),
           );
         },
-        onErr('skillAssessments')
-      )
+        onErr("skillAssessments"),
+      ),
     );
     if (uid && !isAdmin) {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'skillAssessments'), where('userId', '==', uid), limit(60)),
+          query(
+            collection(db, "skillAssessments"),
+            where("userId", "==", uid),
+            limit(60),
+          ),
           (snap) => {
-            const mine = snap.docs.map((d) => ({ ...(d.data() as SkillAssessmentAttempt), id: d.id }));
+            const mine = snap.docs.map((d) => ({
+              ...(d.data() as SkillAssessmentAttempt),
+              id: d.id,
+            }));
             setSkillAssessments((prev) => mergeById(prev, mine, (a) => a.id));
           },
-          onErr('my skillAssessments')
-        )
+          onErr("my skillAssessments"),
+        ),
       );
     }
 
     // 6. Achievements (public)
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'achievements'), limit(120)),
+        query(collection(db, "achievements"), limit(120)),
         (snap) => {
-          setAchievements(snap.docs.map((d) => ({ ...(d.data() as AchievementRecord), id: d.id })));
+          setAchievements(
+            snap.docs.map((d) => ({
+              ...(d.data() as AchievementRecord),
+              id: d.id,
+            })),
+          );
         },
-        onErr('achievements')
-      )
+        onErr("achievements"),
+      ),
     );
 
     // 6b. Verified Certificates (public, zero PII)
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'certificates'), limit(150)),
+        query(
+          collection(db, "certificates"),
+          where("userId", "==", currentUser.uid),
+          limit(150),
+        ),
         (snap) => {
-          setCertificates(snap.docs.map((d) => ({ ...(d.data() as CertificateRecord), id: d.id })));
+          setCertificates(
+            snap.docs.map((d) => ({
+              ...(d.data() as CertificateRecord),
+              id: d.id,
+            })),
+          );
         },
-        onErr('certificates')
-      )
+        onErr("certificates"),
+      ),
     );
 
     // 7. Activity Logs (GitHub heatmap — public + own + admin)
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'activityLogs'), limit(300))
-          : query(collection(db, 'activityLogs'), where('visibility', '==', 'public'), limit(250)),
+          ? query(collection(db, "activityLogs"), limit(300))
+          : query(
+              collection(db, "activityLogs"),
+              where("visibility", "==", "public"),
+              limit(250),
+            ),
         (snap) => {
-          const pub = snap.docs.map((d) => ({ ...(d.data() as ActivityLogRecord), id: d.id }));
+          const pub = snap.docs.map((d) => ({
+            ...(d.data() as ActivityLogRecord),
+            id: d.id,
+          }));
           setActivityLogs((prev) =>
             isAdmin
               ? pub
               : mergeById(
                   prev.filter((l) => l.userId === uid),
                   pub,
-                  (l) => l.id
-                )
+                  (l) => l.id,
+                ),
           );
         },
-        onErr('activityLogs')
-      )
+        onErr("activityLogs"),
+      ),
     );
     if (uid && !isAdmin) {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'activityLogs'), where('userId', '==', uid), limit(250)),
+          query(
+            collection(db, "activityLogs"),
+            where("userId", "==", uid),
+            limit(250),
+          ),
           (snap) => {
-            const mine = snap.docs.map((d) => ({ ...(d.data() as ActivityLogRecord), id: d.id }));
+            const mine = snap.docs.map((d) => ({
+              ...(d.data() as ActivityLogRecord),
+              id: d.id,
+            }));
             setActivityLogs((prev) => mergeById(prev, mine, (l) => l.id));
           },
-          onErr('my activityLogs')
-        )
+          onErr("my activityLogs"),
+        ),
       );
     }
 
@@ -830,108 +1000,187 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Authenticated user-scoped listeners
-    const roleField = currentUser?.role === 'business' ? 'businessId' : 'studentId';
+    const roleField =
+      currentUser?.role === "business" ? "businessId" : "studentId";
 
     // Applications
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'applications'), limit(150))
-          : query(collection(db, 'applications'), where(roleField, '==', uid), limit(100)),
-        (snap) => setApplications(snap.docs.map((d) => ({ ...(d.data() as Application), id: d.id }))),
-        onErr('applications')
-      )
+          ? query(collection(db, "applications"), limit(150))
+          : query(
+              collection(db, "applications"),
+              where(roleField, "==", uid),
+              limit(100),
+            ),
+        (snap) =>
+          setApplications(
+            snap.docs.map((d) => ({ ...(d.data() as Application), id: d.id })),
+          ),
+        onErr("applications"),
+      ),
     );
 
     // Assignments
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'assignments'), limit(150))
-          : query(collection(db, 'assignments'), where(roleField, '==', uid), limit(100)),
-        (snap) => setAssignments(snap.docs.map((d) => ({ ...(d.data() as Assignment), id: d.id }))),
-        onErr('assignments')
-      )
+          ? query(collection(db, "assignments"), limit(150))
+          : query(
+              collection(db, "assignments"),
+              where(roleField, "==", uid),
+              limit(100),
+            ),
+        (snap) =>
+          setAssignments(
+            snap.docs.map((d) => ({ ...(d.data() as Assignment), id: d.id })),
+          ),
+        onErr("assignments"),
+      ),
     );
 
     // Milestones (normalized)
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'milestones'), limit(200))
-          : query(collection(db, 'milestones'), where(roleField, '==', uid), limit(150)),
-        (snap) => setMilestones(snap.docs.map((d) => ({ ...(d.data() as Milestone), id: d.id }))),
-        onErr('milestones')
-      )
+          ? query(collection(db, "milestones"), limit(200))
+          : query(
+              collection(db, "milestones"),
+              where(roleField, "==", uid),
+              limit(150),
+            ),
+        (snap) =>
+          setMilestones(
+            snap.docs.map((d) => ({ ...(d.data() as Milestone), id: d.id })),
+          ),
+        onErr("milestones"),
+      ),
     );
 
     // Submissions
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'submissions'), limit(150))
-          : query(collection(db, 'submissions'), where(roleField, '==', uid), limit(100)),
-        (snap) => setSubmissions(snap.docs.map((d) => ({ ...(d.data() as SubmissionRecord), id: d.id }))),
-        onErr('submissions')
-      )
+          ? query(collection(db, "submissions"), limit(150))
+          : query(
+              collection(db, "submissions"),
+              where(roleField, "==", uid),
+              limit(100),
+            ),
+        (snap) =>
+          setSubmissions(
+            snap.docs.map((d) => ({
+              ...(d.data() as SubmissionRecord),
+              id: d.id,
+            })),
+          ),
+        onErr("submissions"),
+      ),
     );
 
     // Conversations
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'conversations'), limit(100))
-          : query(collection(db, 'conversations'), where('participantIds', 'array-contains', uid), limit(60)),
-        (snap) => setConversations(snap.docs.map((d) => ({ ...(d.data() as Conversation), id: d.id }))),
-        onErr('conversations')
-      )
+          ? query(collection(db, "conversations"), limit(100))
+          : query(
+              collection(db, "conversations"),
+              where("participantIds", "array-contains", uid),
+              limit(60),
+            ),
+        (snap) =>
+          setConversations(
+            snap.docs.map((d) => ({ ...(d.data() as Conversation), id: d.id })),
+          ),
+        onErr("conversations"),
+      ),
     );
 
     // Notifications
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'notifications'), where('userId', '==', uid), limit(80)),
+        query(
+          collection(db, "notifications"),
+          where("userId", "==", uid),
+          limit(80),
+        ),
         (snap) => {
-          const items = snap.docs.map((d) => ({ ...(d.data() as NotificationItem), id: d.id }));
-          items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          const items = snap.docs.map((d) => ({
+            ...(d.data() as NotificationItem),
+            id: d.id,
+          }));
+          items.sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
           setNotifications(items);
         },
-        onErr('notifications')
-      )
+        onErr("notifications"),
+      ),
     );
 
     // Transactions (Payments)
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'transactions'), limit(200))
-          : query(collection(db, 'transactions'), where(roleField, '==', uid), limit(120)),
-        (snap) => setPayments(snap.docs.map((d) => ({ ...(d.data() as PaymentRecord), id: d.id }))),
-        onErr('transactions')
-      )
+          ? query(collection(db, "transactions"), limit(200))
+          : query(
+              collection(db, "transactions"),
+              where(roleField, "==", uid),
+              limit(120),
+            ),
+        (snap) =>
+          setPayments(
+            snap.docs.map((d) => ({
+              ...(d.data() as PaymentRecord),
+              id: d.id,
+            })),
+          ),
+        onErr("transactions"),
+      ),
     );
 
     // Invoices
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'invoices'), limit(200))
-          : query(collection(db, 'invoices'), where(roleField, '==', uid), limit(120)),
-        (snap) => setInvoices(snap.docs.map((d) => ({ ...(d.data() as InvoiceRecord), id: d.id }))),
-        onErr('invoices')
-      )
+          ? query(collection(db, "invoices"), limit(200))
+          : query(
+              collection(db, "invoices"),
+              where(roleField, "==", uid),
+              limit(120),
+            ),
+        (snap) =>
+          setInvoices(
+            snap.docs.map((d) => ({
+              ...(d.data() as InvoiceRecord),
+              id: d.id,
+            })),
+          ),
+        onErr("invoices"),
+      ),
     );
 
     // Withdrawals
-    if (isAdmin || currentUser?.role === 'student') {
+    if (isAdmin || currentUser?.role === "student") {
       unsubs.push(
         onSnapshot(
           isAdmin
-            ? query(collection(db, 'withdrawals'), limit(100))
-            : query(collection(db, 'withdrawals'), where('studentId', '==', uid), limit(60)),
-          (snap) => setWithdrawals(snap.docs.map((d) => ({ ...(d.data() as WithdrawalRequest), id: d.id }))),
-          onErr('withdrawals')
-        )
+            ? query(collection(db, "withdrawals"), limit(100))
+            : query(
+                collection(db, "withdrawals"),
+                where("studentId", "==", uid),
+                limit(60),
+              ),
+          (snap) =>
+            setWithdrawals(
+              snap.docs.map((d) => ({
+                ...(d.data() as WithdrawalRequest),
+                id: d.id,
+              })),
+            ),
+          onErr("withdrawals"),
+        ),
       );
     }
 
@@ -939,32 +1188,62 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'disputes'), limit(100))
-          : query(collection(db, 'disputes'), where(roleField, '==', uid), limit(60)),
-        (snap) => setDisputes(snap.docs.map((d) => ({ ...(d.data() as DisputeRecord), id: d.id }))),
-        onErr('disputes')
-      )
+          ? query(collection(db, "disputes"), limit(100))
+          : query(
+              collection(db, "disputes"),
+              where(roleField, "==", uid),
+              limit(60),
+            ),
+        (snap) =>
+          setDisputes(
+            snap.docs.map((d) => ({
+              ...(d.data() as DisputeRecord),
+              id: d.id,
+            })),
+          ),
+        onErr("disputes"),
+      ),
     );
 
     // Saved students & Talent collections
-    if (isAdmin || currentUser?.role === 'business') {
+    if (isAdmin || currentUser?.role === "business") {
       unsubs.push(
         onSnapshot(
           isAdmin
-            ? query(collection(db, 'savedStudents'), limit(100))
-            : query(collection(db, 'savedStudents'), where('businessId', '==', uid), limit(100)),
-          (snap) => setSavedStudents(snap.docs.map((d) => ({ ...(d.data() as SavedStudentRecord), id: d.id }))),
-          onErr('savedStudents')
-        )
+            ? query(collection(db, "savedStudents"), limit(100))
+            : query(
+                collection(db, "savedStudents"),
+                where("businessId", "==", uid),
+                limit(100),
+              ),
+          (snap) =>
+            setSavedStudents(
+              snap.docs.map((d) => ({
+                ...(d.data() as SavedStudentRecord),
+                id: d.id,
+              })),
+            ),
+          onErr("savedStudents"),
+        ),
       );
       unsubs.push(
         onSnapshot(
           isAdmin
-            ? query(collection(db, 'talentCollections'), limit(60))
-            : query(collection(db, 'talentCollections'), where('businessId', '==', uid), limit(40)),
-          (snap) => setTalentCollections(snap.docs.map((d) => ({ ...(d.data() as TalentCollection), id: d.id }))),
-          onErr('talentCollections')
-        )
+            ? query(collection(db, "talentCollections"), limit(60))
+            : query(
+                collection(db, "talentCollections"),
+                where("businessId", "==", uid),
+                limit(40),
+              ),
+          (snap) =>
+            setTalentCollections(
+              snap.docs.map((d) => ({
+                ...(d.data() as TalentCollection),
+                id: d.id,
+              })),
+            ),
+          onErr("talentCollections"),
+        ),
       );
     }
 
@@ -972,44 +1251,65 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'reports'), limit(120))
-          : query(collection(db, 'reports'), where('reporterId', '==', uid), limit(40)),
-        (snap) => setReports(snap.docs.map((d) => ({ ...(d.data() as UserReport), id: d.id }))),
-        onErr('reports')
-      )
+          ? query(collection(db, "reports"), limit(120))
+          : query(
+              collection(db, "reports"),
+              where("reporterId", "==", uid),
+              limit(40),
+            ),
+        (snap) =>
+          setReports(
+            snap.docs.map((d) => ({ ...(d.data() as UserReport), id: d.id })),
+          ),
+        onErr("reports"),
+      ),
     );
 
     // Blocked users (blocker OR blocked)
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'blockedUsers'), limit(120))
-          : query(collection(db, 'blockedUsers'), where('blockerId', '==', uid), limit(60)),
+          ? query(collection(db, "blockedUsers"), limit(120))
+          : query(
+              collection(db, "blockedUsers"),
+              where("blockerId", "==", uid),
+              limit(60),
+            ),
         (snap) => {
-          const list = snap.docs.map((d) => ({ ...(d.data() as BlockedUserRecord), id: d.id }));
+          const list = snap.docs.map((d) => ({
+            ...(d.data() as BlockedUserRecord),
+            id: d.id,
+          }));
           setBlockedUsers((prev) =>
             isAdmin
               ? list
               : mergeById(
                   prev.filter((b) => b.blockedId === uid),
                   list,
-                  (b) => b.id
-                )
+                  (b) => b.id,
+                ),
           );
         },
-        onErr('blockedUsers')
-      )
+        onErr("blockedUsers"),
+      ),
     );
     if (!isAdmin) {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'blockedUsers'), where('blockedId', '==', uid), limit(60)),
+          query(
+            collection(db, "blockedUsers"),
+            where("blockedId", "==", uid),
+            limit(60),
+          ),
           (snap) => {
-            const list = snap.docs.map((d) => ({ ...(d.data() as BlockedUserRecord), id: d.id }));
+            const list = snap.docs.map((d) => ({
+              ...(d.data() as BlockedUserRecord),
+              id: d.id,
+            }));
             setBlockedUsers((prev) => mergeById(prev, list, (b) => b.id));
           },
-          onErr('blockedBy')
-        )
+          onErr("blockedBy"),
+        ),
       );
     }
 
@@ -1017,24 +1317,37 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     unsubs.push(
       onSnapshot(
         isAdmin
-          ? query(collection(db, 'verificationRequests'), limit(120))
-          : query(collection(db, 'verificationRequests'), where('userId', '==', uid), limit(20)),
+          ? query(collection(db, "verificationRequests"), limit(120))
+          : query(
+              collection(db, "verificationRequests"),
+              where("userId", "==", uid),
+              limit(20),
+            ),
         (snap) =>
           setVerificationRequests(
-            snap.docs.map((d) => ({ ...(d.data() as VerificationRequest), id: d.id }))
+            snap.docs.map((d) => ({
+              ...(d.data() as VerificationRequest),
+              id: d.id,
+            })),
           ),
-        onErr('verificationRequests')
-      )
+        onErr("verificationRequests"),
+      ),
     );
 
     // Admin users directory
     if (isAdmin) {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'users'), limit(150)),
-          (snap) => setUsers(snap.docs.map((d) => ({ ...(d.data() as UserAccount), uid: d.id }))),
-          onErr('users')
-        )
+          query(collection(db, "users"), limit(150)),
+          (snap) =>
+            setUsers(
+              snap.docs.map((d) => ({
+                ...(d.data() as UserAccount),
+                uid: d.id,
+              })),
+            ),
+          onErr("users"),
+        ),
       );
     } else {
       setUsers([currentUser]);
@@ -1050,11 +1363,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     targetUserId: string,
     title: string,
     message: string,
-    type: NotificationItem['type'],
-    linkView?: string
+    type: NotificationItem["type"],
+    linkView?: string,
   ) => {
     if (!currentUser || !targetUserId) return;
-    const id = safeId('ntf');
+    const id = safeId("ntf");
     const payload: NotificationItem = {
       id,
       userId: targetUserId,
@@ -1066,9 +1379,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       linkView,
       createdAt: new Date().toISOString(),
     };
-    await setDoc(doc(db, 'notifications', id), stripUndefined(payload)).catch((err) => {
-      console.warn('Notification write skipped:', err);
-    });
+    await setDoc(doc(db, "notifications", id), stripUndefined(payload)).catch(
+      (err) => {
+        console.warn("Notification write skipped:", err);
+      },
+    );
   };
 
   // Internal helper: write genuine contribution activity log
@@ -1079,11 +1394,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     label: string;
     relatedProjectId?: string;
     relatedEntityId?: string;
-    visibility?: 'public' | 'private';
+    visibility?: "public" | "private";
     validContribution?: boolean;
   }) => {
     if (!currentUser) return;
-    const id = safeId('actlog');
+    const id = safeId("actlog");
     const ts = new Date().toISOString();
     const record: ActivityLogRecord = {
       id,
@@ -1093,29 +1408,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       label: params.label.slice(0, 240),
       relatedProjectId: params.relatedProjectId,
       relatedEntityId: params.relatedEntityId,
-      visibility: params.visibility || 'public',
+      visibility: params.visibility || "public",
       validContribution: params.validContribution ?? true,
       dateKey: todayDateKey(ts),
       timestamp: ts,
     };
-    await setDoc(doc(db, 'activityLogs', id), stripUndefined(record)).catch((err) => {
-      console.warn('Activity log write skipped:', err);
-    });
+    await setDoc(doc(db, "activityLogs", id), stripUndefined(record)).catch(
+      (err) => {
+        console.warn("Activity log write skipped:", err);
+      },
+    );
   };
 
   // Internal helper: persist student reputation snapshot
   const refreshStudentReputation = async (studentId: string) => {
     if (!currentUser) return;
-    if (currentUser.uid !== studentId && currentUser.role !== 'admin') return;
+    if (currentUser.uid !== studentId && currentUser.role !== "admin") return;
     const breakdown = calculateStudentReputation(
       studentId,
       assignments,
       reviews,
       skillAssessments,
-      disputes
+      disputes,
     );
     await setDoc(
-      doc(db, 'reputation', studentId),
+      doc(db, "reputation", studentId),
       stripUndefined({
         userId: studentId,
         overallScore: breakdown.overallScore,
@@ -1126,20 +1443,20 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         disputeCount: breakdown.disputeCount,
         repeatHires: breakdown.repeatHires,
         updatedAt: new Date().toISOString(),
-      })
+      }),
     ).catch(() => {});
   };
 
   // --- AUTH ACTIONS ---
 
   const signInWithGoogle = async (
-    intendedRole: 'student' | 'business' | 'admin'
+    intendedRole: "student" | "business" | "admin",
   ): Promise<UserAccount | null> => {
     try {
       await authPersistenceReady;
       const cred = await signInWithPopup(auth, googleProvider);
       const fbUser = cred.user;
-      const userRef = doc(db, 'users', fbUser.uid);
+      const userRef = doc(db, "users", fbUser.uid);
       const snap = await getDoc(userRef);
       const now = new Date().toISOString();
 
@@ -1153,31 +1470,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         account = {
           uid: fbUser.uid,
           email: fbUser.email,
-          displayName: fbUser.displayName || 'WAYPOINT Administrator',
-          role: 'admin',
-          onboardingStatus: 'completed',
+          displayName: fbUser.displayName || "WAYPOINT Administrator",
+          role: "admin",
+          onboardingStatus: "completed",
           onboardingStep: 1,
           verified: true,
           emailVerified: true,
-          status: 'active',
+          status: "active",
           avatarUrl: fbUser.photoURL || undefined,
           notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
           createdAt: now,
           updatedAt: now,
         };
       } else {
-        const safeRole: 'student' | 'business' =
-          intendedRole === 'business' ? 'business' : 'student';
+        const safeRole: "student" | "business" =
+          intendedRole === "business" ? "business" : "student";
         account = {
           uid: fbUser.uid,
-          email: fbUser.email || '',
-          displayName: fbUser.displayName || 'WAYPOINT Member',
+          email: fbUser.email || "",
+          displayName: fbUser.displayName || "WAYPOINT Member",
           role: safeRole,
-          onboardingStatus: 'not_started',
+          onboardingStatus: "not_started",
           onboardingStep: 0,
           verified: false,
           emailVerified: fbUser.emailVerified,
-          status: 'active',
+          status: "active",
           avatarUrl: fbUser.photoURL || undefined,
           notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
           createdAt: now,
@@ -1186,9 +1503,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         await setDoc(userRef, stripUndefined(account));
       }
 
-      if (account.status === 'suspended') {
+      if (account.status === "suspended") {
         await firebaseSignOut(auth);
-        toast.error('This account has been suspended. Contact WAYPOINT support.');
+        toast.error(
+          "This account has been suspended. Contact WAYPOINT support.",
+        );
         return null;
       }
 
@@ -1196,16 +1515,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       toast.success(`Signed in as ${account.displayName}`);
       return account;
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      if (!raw.includes('popup-closed-by-user')) {
-        toast.error(formatReadableError(err, 'Google Sign-In could not complete.'));
+      const raw = err instanceof Error ? err.message : "";
+      if (!raw.includes("popup-closed-by-user")) {
+        toast.error(
+          formatReadableError(err, "Google Sign-In could not complete."),
+        );
       }
       return null;
     }
   };
 
   const registerWithEmailPassword = async (params: {
-    role: 'student' | 'business';
+    role: "student" | "business";
     email: string;
     password: string;
     name: string;
@@ -1215,10 +1536,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const cred = await createUserWithEmailAndPassword(
         auth,
         params.email.trim().toLowerCase(),
-        params.password
+        params.password,
       );
       const fbUser = cred.user;
-      await updateProfile(fbUser, { displayName: params.name.trim() }).catch(() => {});
+      await updateProfile(fbUser, { displayName: params.name.trim() }).catch(
+        () => {},
+      );
       await sendEmailVerification(fbUser).catch(() => {});
 
       const now = new Date().toISOString();
@@ -1227,66 +1550,77 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         email: params.email.trim().toLowerCase(),
         displayName: params.name.trim(),
         role: params.role,
-        onboardingStatus: 'not_started',
+        onboardingStatus: "not_started",
         onboardingStep: 0,
         verified: false,
         emailVerified: fbUser.emailVerified,
-        status: 'active',
+        status: "active",
         notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
         createdAt: now,
         updatedAt: now,
       };
-      await setDoc(doc(db, 'users', fbUser.uid), stripUndefined(account));
+      await setDoc(doc(db, "users", fbUser.uid), stripUndefined(account));
       setCurrentUser(account);
-      toast.success('Account created. Verification email sent — please check your inbox.');
+      toast.success(
+        "Account created. Verification email sent — please check your inbox.",
+      );
       return account;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not create account.'));
+      toast.error(formatReadableError(err, "Could not create account."));
       return null;
     }
   };
 
   const signInWithEmailPassword = async (
     email: string,
-    password: string
+    password: string,
   ): Promise<UserAccount | null> => {
     try {
       await authPersistenceReady;
-      const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        email.trim().toLowerCase(),
+        password,
+      );
       const fbUser = cred.user;
-      const snap = await getDoc(doc(db, 'users', fbUser.uid));
+      const snap = await getDoc(doc(db, "users", fbUser.uid));
       let account: UserAccount;
       if (snap.exists()) {
-        account = { ...(snap.data() as UserAccount), emailVerified: fbUser.emailVerified };
+        account = {
+          ...(snap.data() as UserAccount),
+          emailVerified: fbUser.emailVerified,
+        };
       } else if (fbUser.email === ADMIN_EMAIL && fbUser.emailVerified) {
         const now = new Date().toISOString();
         account = {
           uid: fbUser.uid,
           email: fbUser.email,
-          displayName: fbUser.displayName || 'WAYPOINT Administrator',
-          role: 'admin',
-          onboardingStatus: 'completed',
+          displayName: fbUser.displayName || "WAYPOINT Administrator",
+          role: "admin",
+          onboardingStatus: "completed",
           onboardingStep: 1,
           verified: true,
           emailVerified: true,
-          status: 'active',
+          status: "active",
           notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
           createdAt: now,
           updatedAt: now,
         };
       } else {
-        throw new Error('Account profile document not found in Firestore.');
+        throw new Error("Account profile document not found in Firestore.");
       }
-      if (account.status === 'suspended') {
+      if (account.status === "suspended") {
         await firebaseSignOut(auth);
-        toast.error('This account has been suspended. Contact WAYPOINT support.');
+        toast.error(
+          "This account has been suspended. Contact WAYPOINT support.",
+        );
         return null;
       }
       setCurrentUser(account);
       toast.success(`Welcome back, ${account.displayName}`);
       return account;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Sign-in failed.'));
+      toast.error(formatReadableError(err, "Sign-in failed."));
       return null;
     }
   };
@@ -1294,10 +1628,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const sendPasswordReset = async (email: string): Promise<boolean> => {
     try {
       await sendPasswordResetEmail(auth, email.trim().toLowerCase());
-      toast.success('Password reset link sent to your email address.');
+      toast.success("Password reset link sent to your email address.");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Unable to send password reset email.'));
+      toast.error(
+        formatReadableError(err, "Unable to send password reset email."),
+      );
       return false;
     }
   };
@@ -1306,10 +1642,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (!auth.currentUser) return false;
     try {
       await sendEmailVerification(auth.currentUser);
-      toast.success('Verification email sent. Check your inbox and spam folder.');
+      toast.success(
+        "Verification email sent. Check your inbox and spam folder.",
+      );
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not resend verification email.'));
+      toast.error(
+        formatReadableError(err, "Could not resend verification email."),
+      );
       return false;
     }
   };
@@ -1318,15 +1658,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (!auth.currentUser) return;
     await auth.currentUser.reload();
     const verified = auth.currentUser.emailVerified;
-    setCurrentUser((prev) => (prev ? { ...prev, emailVerified: verified } : prev));
+    setCurrentUser((prev) =>
+      prev ? { ...prev, emailVerified: verified } : prev,
+    );
     if (verified) {
-      updateDoc(doc(db, 'users', auth.currentUser.uid), {
+      updateDoc(doc(db, "users", auth.currentUser.uid), {
         emailVerified: true,
         updatedAt: new Date().toISOString(),
       }).catch(() => {});
-      toast.success('Email verified successfully.');
+      toast.success("Email verified successfully.");
     } else {
-      toast.info('Email is not verified yet. Click the link in your inbox first.');
+      toast.info(
+        "Email is not verified yet. Click the link in your inbox first.",
+      );
     }
   };
 
@@ -1335,24 +1679,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       await firebaseSignOut(auth);
       setCurrentUser(null);
       setFirebaseUser(null);
-      window.location.hash = '';
-      toast.success('Signed out of WAYPOINT');
+      window.location.hash = "";
+      toast.success("Signed out of WAYPOINT");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Sign-out failed.'));
+      toast.error(formatReadableError(err, "Sign-out failed."));
     }
   };
 
   const updateNotificationPrefs = async (prefs: NotificationPrefs) => {
     if (!currentUser) return;
     try {
-      await updateDoc(doc(db, 'users', currentUser.uid), {
+      await updateDoc(doc(db, "users", currentUser.uid), {
         notificationPrefs: prefs,
         updatedAt: new Date().toISOString(),
       });
-      setCurrentUser((prev) => (prev ? { ...prev, notificationPrefs: prefs } : prev));
-      toast.success('Notification preferences saved');
+      setCurrentUser((prev) =>
+        prev ? { ...prev, notificationPrefs: prefs } : prev,
+      );
+      toast.success("Notification preferences saved");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not save preferences.'));
+      toast.error(formatReadableError(err, "Could not save preferences."));
     }
   };
 
@@ -1362,33 +1708,45 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const saveStudentDraft = (
     uid: string,
     draft: Partial<StudentOnboardingDraft>,
-    step: number
+    step: number,
   ) => {
-    studentDraftsRef.current[uid] = { ...(studentDraftsRef.current[uid] || {}), ...draft };
+    studentDraftsRef.current[uid] = {
+      ...(studentDraftsRef.current[uid] || {}),
+      ...draft,
+    };
     setCurrentUser((prev) =>
       prev && prev.uid === uid
         ? {
             ...prev,
-            onboardingStatus: prev.onboardingStatus === 'completed' ? 'completed' : 'in_progress',
+            onboardingStatus:
+              prev.onboardingStatus === "completed"
+                ? "completed"
+                : "in_progress",
             onboardingStep: step,
           }
-        : prev
+        : prev,
     );
-    updateDoc(doc(db, 'users', uid), {
-      onboardingStatus: currentUser?.onboardingStatus === 'completed' ? 'completed' : 'in_progress',
+    updateDoc(doc(db, "users", uid), {
+      onboardingStatus:
+        currentUser?.onboardingStatus === "completed"
+          ? "completed"
+          : "in_progress",
       onboardingStep: step,
       updatedAt: new Date().toISOString(),
     }).catch(() => {});
   };
 
-  const completeStudentOnboarding = async (uid: string, draft: StudentOnboardingDraft) => {
+  const completeStudentOnboarding = async (
+    uid: string,
+    draft: StudentOnboardingDraft,
+  ) => {
     const now = new Date().toISOString();
     const finalEducation =
-      draft.educationLevel === 'Other' && draft.customEducationLevel?.trim()
+      draft.educationLevel === "Other" && draft.customEducationLevel?.trim()
         ? draft.customEducationLevel.trim()
         : draft.educationLevel;
     const finalSpec =
-      draft.specialisation === 'Other' && draft.customSpecialisation?.trim()
+      draft.specialisation === "Other" && draft.customSpecialisation?.trim()
         ? draft.customSpecialisation.trim()
         : draft.specialisation;
 
@@ -1396,7 +1754,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       userId: uid,
       fullName: draft.fullName.trim(),
       college: draft.college.trim(),
-      location: draft.location?.trim() || '',
+      location: draft.location?.trim() || "",
       educationLevel: finalEducation,
       specialisation: finalSpec,
       academicYear: draft.academicYear,
@@ -1419,8 +1777,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       totalEarned: 0,
       reputationScore: 0,
       verified: false,
-      status: 'active',
-      onboardingStatus: 'completed',
+      status: "active",
+      onboardingStatus: "completed",
       visibility: {
         heatmapPublic: true,
         portfolioPublic: true,
@@ -1433,12 +1791,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const batch = writeBatch(db);
-      batch.set(doc(db, 'studentProfiles', uid), stripUndefined(profile));
-      batch.update(doc(db, 'users', uid), {
+      batch.set(doc(db, "studentProfiles", uid), stripUndefined(profile));
+      batch.update(doc(db, "users", uid), {
         displayName: profile.fullName,
         phone: draft.phone.trim(),
-        countryCode: '+91',
-        onboardingStatus: 'completed',
+        countryCode: "+91",
+        onboardingStatus: "completed",
         onboardingStep: 12,
         updatedAt: now,
       });
@@ -1449,55 +1807,68 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
               ...prev,
               displayName: profile.fullName,
               phone: draft.phone.trim(),
-              countryCode: '+91',
-              onboardingStatus: 'completed',
+              countryCode: "+91",
+              onboardingStatus: "completed",
               onboardingStep: 12,
               updatedAt: now,
             }
-          : prev
+          : prev,
       );
       setStudents((prev) => mergeById(prev, [profile], (s) => s.userId));
       await createNotificationDoc(
         uid,
-        'Welcome to WAYPOINT',
-        'Your student profile is live in Firestore. Explore paid projects matched to your skills.',
-        'verification',
-        'explore'
+        "Welcome to WAYPOINT",
+        "Your student profile is live in Firestore. Explore paid projects matched to your skills.",
+        "verification",
+        "explore",
       );
-      toast.success('Your WAYPOINT student profile is live.');
+      toast.success("Your WAYPOINT student profile is live.");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Failed to save student profile.'));
+      toast.error(formatReadableError(err, "Failed to save student profile."));
       throw err;
     }
   };
 
-  const getBusinessDraft = (uid: string) => businessDraftsRef.current[uid] || {};
+  const getBusinessDraft = (uid: string) =>
+    businessDraftsRef.current[uid] || {};
   const saveBusinessDraft = (
     uid: string,
     draft: Partial<BusinessOnboardingDraft>,
-    step: number
+    step: number,
   ) => {
-    businessDraftsRef.current[uid] = { ...(businessDraftsRef.current[uid] || {}), ...draft };
+    businessDraftsRef.current[uid] = {
+      ...(businessDraftsRef.current[uid] || {}),
+      ...draft,
+    };
     setCurrentUser((prev) =>
       prev && prev.uid === uid
         ? {
             ...prev,
-            onboardingStatus: prev.onboardingStatus === 'completed' ? 'completed' : 'in_progress',
+            onboardingStatus:
+              prev.onboardingStatus === "completed"
+                ? "completed"
+                : "in_progress",
             onboardingStep: step,
           }
-        : prev
+        : prev,
     );
-    updateDoc(doc(db, 'users', uid), {
-      onboardingStatus: currentUser?.onboardingStatus === 'completed' ? 'completed' : 'in_progress',
+    updateDoc(doc(db, "users", uid), {
+      onboardingStatus:
+        currentUser?.onboardingStatus === "completed"
+          ? "completed"
+          : "in_progress",
       onboardingStep: step,
       updatedAt: new Date().toISOString(),
     }).catch(() => {});
   };
 
-  const completeBusinessOnboarding = async (uid: string, draft: BusinessOnboardingDraft) => {
+  const completeBusinessOnboarding = async (
+    uid: string,
+    draft: BusinessOnboardingDraft,
+  ) => {
     const now = new Date().toISOString();
     const finalIndustry =
-      draft.industry === 'Other' && draft.customIndustry?.trim()
+      draft.industry === "Other" && draft.customIndustry?.trim()
         ? draft.customIndustry.trim()
         : draft.industry;
 
@@ -1514,18 +1885,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       rating: 0,
       reviewCount: 0,
       verified: false,
-      status: 'active',
-      onboardingStatus: 'completed',
+      status: "active",
+      onboardingStatus: "completed",
       createdAt: now,
       updatedAt: now,
     };
 
     try {
       const batch = writeBatch(db);
-      batch.set(doc(db, 'businessProfiles', uid), stripUndefined(profile));
-      batch.update(doc(db, 'users', uid), {
+      batch.set(doc(db, "businessProfiles", uid), stripUndefined(profile));
+      batch.update(doc(db, "users", uid), {
         displayName: profile.contactPerson,
-        onboardingStatus: 'completed',
+        onboardingStatus: "completed",
         onboardingStep: 7,
         updatedAt: now,
       });
@@ -1535,23 +1906,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           ? {
               ...prev,
               displayName: profile.contactPerson,
-              onboardingStatus: 'completed',
+              onboardingStatus: "completed",
               onboardingStep: 7,
               updatedAt: now,
             }
-          : prev
+          : prev,
       );
       setBusinesses((prev) => mergeById(prev, [profile], (b) => b.userId));
-      toast.success('Your business workspace is live.');
+      toast.success("Your business workspace is live.");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Failed to save business profile.'));
+      toast.error(formatReadableError(err, "Failed to save business profile."));
       throw err;
     }
   };
 
   // --- PROFILE & PORTFOLIO ---
 
-  const updateStudentProfile = async (uid: string, patch: Partial<StudentProfile>) => {
+  const updateStudentProfile = async (
+    uid: string,
+    patch: Partial<StudentProfile>,
+  ) => {
     const now = new Date().toISOString();
     const safePatch: Record<string, unknown> = { ...patch, updatedAt: now };
     delete safePatch.userId;
@@ -1565,18 +1939,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     delete safePatch.reputationScore;
     delete safePatch.createdAt;
     try {
-      await updateDoc(doc(db, 'studentProfiles', uid), stripUndefined(safePatch));
+      await updateDoc(
+        doc(db, "studentProfiles", uid),
+        stripUndefined(safePatch),
+      );
       if (patch.fullName) {
-        await updateDoc(doc(db, 'users', uid), { displayName: patch.fullName, updatedAt: now }).catch(() => {});
-        setCurrentUser((prev) => (prev && prev.uid === uid ? { ...prev, displayName: patch.fullName! } : prev));
+        await updateDoc(doc(db, "users", uid), {
+          displayName: patch.fullName,
+          updatedAt: now,
+        }).catch(() => {});
+        setCurrentUser((prev) =>
+          prev && prev.uid === uid
+            ? { ...prev, displayName: patch.fullName! }
+            : prev,
+        );
       }
-      toast.success('Profile saved to Firestore');
+      toast.success("Profile saved to Firestore");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update profile.'));
+      toast.error(formatReadableError(err, "Could not update profile."));
     }
   };
 
-  const updateBusinessProfile = async (uid: string, patch: Partial<BusinessProfile>) => {
+  const updateBusinessProfile = async (
+    uid: string,
+    patch: Partial<BusinessProfile>,
+  ) => {
     const now = new Date().toISOString();
     const safePatch: Record<string, unknown> = { ...patch, updatedAt: now };
     delete safePatch.userId;
@@ -1586,83 +1973,119 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     delete safePatch.reviewCount;
     delete safePatch.createdAt;
     try {
-      await updateDoc(doc(db, 'businessProfiles', uid), stripUndefined(safePatch));
-      toast.success('Business profile saved to Firestore');
+      await updateDoc(
+        doc(db, "businessProfiles", uid),
+        stripUndefined(safePatch),
+      );
+      toast.success("Business profile saved to Firestore");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update business profile.'));
+      toast.error(
+        formatReadableError(err, "Could not update business profile."),
+      );
     }
   };
 
   const uploadAvatar = async (file: File): Promise<string | null> => {
     if (!currentUser) return null;
     try {
-      const uploaded = await uploadStorageFile(`avatars/${currentUser.uid}`, file, 5 * 1024 * 1024);
+      const uploaded = await uploadStorageFile(
+        `avatars/${currentUser.uid}`,
+        file,
+        5 * 1024 * 1024,
+      );
       const now = new Date().toISOString();
-      await updateDoc(doc(db, 'users', currentUser.uid), { avatarUrl: uploaded.url, updatedAt: now });
-      if (currentUser.role === 'student') {
-        await updateDoc(doc(db, 'studentProfiles', currentUser.uid), {
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        avatarUrl: uploaded.url,
+        updatedAt: now,
+      });
+      if (currentUser.role === "student") {
+        await updateDoc(doc(db, "studentProfiles", currentUser.uid), {
           avatarUrl: uploaded.url,
           updatedAt: now,
         });
-      } else if (currentUser.role === 'business') {
-        await updateDoc(doc(db, 'businessProfiles', currentUser.uid), {
+      } else if (currentUser.role === "business") {
+        await updateDoc(doc(db, "businessProfiles", currentUser.uid), {
           logoUrl: uploaded.url,
           updatedAt: now,
         });
       }
-      setCurrentUser((prev) => (prev ? { ...prev, avatarUrl: uploaded.url } : prev));
-      toast.success('Avatar uploaded');
+      setCurrentUser((prev) =>
+        prev ? { ...prev, avatarUrl: uploaded.url } : prev,
+      );
+      toast.success("Avatar uploaded");
       return uploaded.url;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Avatar upload failed. Confirm Firebase Storage is enabled.'));
+      toast.error(
+        formatReadableError(
+          err,
+          "Avatar upload failed. Confirm Firebase Storage is enabled.",
+        ),
+      );
       return null;
     }
   };
 
-  const addPortfolioProject = async (item: Omit<PortfolioProjectItem, 'id' | 'createdAt'>) => {
-    if (!currentUser || currentUser.role !== 'student') return;
+  const addPortfolioProject = async (
+    item: Omit<PortfolioProjectItem, "id" | "createdAt">,
+  ) => {
+    if (!currentUser || currentUser.role !== "student") return;
     const stu = students.find((s) => s.userId === currentUser.uid);
     const newItem: PortfolioProjectItem = {
       ...item,
-      id: safeId('pf'),
+      id: safeId("pf"),
       createdAt: new Date().toISOString(),
     };
     const nextList = [newItem, ...(stu?.portfolioProjects || [])].slice(0, 30);
-    await updateStudentProfile(currentUser.uid, { portfolioProjects: nextList });
+    await updateStudentProfile(currentUser.uid, {
+      portfolioProjects: nextList,
+    });
     if (newItem.isPublic) {
       await logActivity({
-        type: 'portfolio_published',
+        type: "portfolio_published",
         label: `Published portfolio work: ${newItem.title}`,
         relatedEntityId: newItem.id,
-        visibility: stu?.visibility?.heatmapPublic === false ? 'private' : 'public',
+        visibility:
+          stu?.visibility?.heatmapPublic === false ? "private" : "public",
       });
     }
   };
 
   const removePortfolioProject = async (portfolioId: string) => {
-    if (!currentUser || currentUser.role !== 'student') return;
+    if (!currentUser || currentUser.role !== "student") return;
     const stu = students.find((s) => s.userId === currentUser.uid);
-    const nextList = (stu?.portfolioProjects || []).filter((p) => p.id !== portfolioId);
-    await updateStudentProfile(currentUser.uid, { portfolioProjects: nextList });
+    const nextList = (stu?.portfolioProjects || []).filter(
+      (p) => p.id !== portfolioId,
+    );
+    await updateStudentProfile(currentUser.uid, {
+      portfolioProjects: nextList,
+    });
   };
 
-  const toggleActivityVisibility = async (logId: string, visibility: 'public' | 'private') => {
+  const toggleActivityVisibility = async (
+    logId: string,
+    visibility: "public" | "private",
+  ) => {
     try {
-      await updateDoc(doc(db, 'activityLogs', logId), { visibility });
+      await updateDoc(doc(db, "activityLogs", logId), { visibility });
       toast.success(`Activity set to ${visibility}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Unable to update activity visibility.'));
+      toast.error(
+        formatReadableError(err, "Unable to update activity visibility."),
+      );
     }
   };
 
   // --- PROJECTS ---
 
   const createProject = async (
-    input: Omit<Project, 'id' | 'applicantsCount' | 'bidsCount' | 'createdAt' | 'updatedAt'>
+    input: Omit<
+      Project,
+      "id" | "applicantsCount" | "bidsCount" | "createdAt" | "updatedAt"
+    >,
   ): Promise<Project | null> => {
     if (!currentUser) return null;
     const now = new Date().toISOString();
-    const id = safeId('prj');
+    const id = safeId("prj");
     const project: Project = {
       ...input,
       id,
@@ -1673,58 +2096,75 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'projects', id), stripUndefined(project));
+      await setDoc(doc(db, "projects", id), stripUndefined(project));
       toast.success(
-        project.status === 'draft'
-          ? 'Project saved as draft in Firestore'
-          : 'Project published live to marketplace'
+        project.status === "draft"
+          ? "Project saved as draft in Firestore"
+          : "Project published live to marketplace",
       );
       return project;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not publish project.'));
+      toast.error(formatReadableError(err, "Could not publish project."));
       return null;
     }
   };
 
-  const updateProjectStatus = async (projectId: string, status: ProjectStatus) => {
+  const updateProjectStatus = async (
+    projectId: string,
+    status: ProjectStatus,
+  ) => {
     const now = new Date().toISOString();
     try {
-      await updateDoc(doc(db, 'projects', projectId), { status, updatedAt: now });
-      if (currentUser?.role === 'admin') {
+      await updateDoc(doc(db, "projects", projectId), {
+        status,
+        updatedAt: now,
+      });
+      if (currentUser?.role === "admin") {
         const target = projects.find((p) => p.id === projectId);
         await logActivity({
-          type: 'admin_action',
+          type: "admin_action",
           label: `Project "${target?.title || projectId}" status changed to ${status}`,
           relatedProjectId: projectId,
-          visibility: 'private',
+          visibility: "private",
           validContribution: false,
         });
       }
-      toast.success(`Project status updated to ${status.replace(/_/g, ' ')}`);
+      toast.success(`Project status updated to ${status.replace(/_/g, " ")}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update project status.'));
+      toast.error(formatReadableError(err, "Could not update project status."));
     }
   };
 
   const updateProject = async (projectId: string, patch: Partial<Project>) => {
-    const safePatch: Record<string, unknown> = { ...patch, updatedAt: new Date().toISOString() };
+    const safePatch: Record<string, unknown> = {
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
     delete safePatch.id;
     delete safePatch.ownerId;
     delete safePatch.createdAt;
     try {
-      await updateDoc(doc(db, 'projects', projectId), stripUndefined(safePatch));
-      toast.success('Project updated');
+      await updateDoc(
+        doc(db, "projects", projectId),
+        stripUndefined(safePatch),
+      );
+      toast.success("Project updated");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update project.'));
+      toast.error(formatReadableError(err, "Could not update project."));
     }
   };
 
   const deleteProject = async (projectId: string) => {
     try {
-      await deleteDoc(doc(db, 'projects', projectId));
-      toast.success('Project deleted');
+      await deleteDoc(doc(db, "projects", projectId));
+      toast.success("Project deleted");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Only draft/closed projects can be deleted by owners.'));
+      toast.error(
+        formatReadableError(
+          err,
+          "Only draft/closed projects can be deleted by owners.",
+        ),
+      );
     }
   };
 
@@ -1739,7 +2179,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     isBid?: boolean;
     roleName?: string;
   }): Promise<boolean> => {
-    if (!currentUser || currentUser.role !== 'student') return false;
+    if (!currentUser || currentUser.role !== "student") return false;
     const project = projects.find((p) => p.id === params.projectId);
     const student = students.find((s) => s.userId === currentUser.uid);
     if (!project) return false;
@@ -1748,7 +2188,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const now = new Date().toISOString();
     const isBid = Boolean(params.isBid || project.biddingEnabled);
     const proposedPrice =
-      params.proposedPrice !== undefined && Number.isFinite(params.proposedPrice)
+      params.proposedPrice !== undefined &&
+      Number.isFinite(params.proposedPrice)
         ? Math.max(0, Number(params.proposedPrice))
         : project.budget;
 
@@ -1760,61 +2201,74 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       businessName: project.businessName,
       studentId: currentUser.uid,
       studentName: student?.fullName || currentUser.displayName,
-      studentCollege: student?.college || 'Student',
-      studentYear: student?.academicYear || '',
+      studentCollege: student?.college || "Student",
+      studentYear: student?.academicYear || "",
       studentSkills: (student?.skills || []).slice(0, 12),
       studentRating: student?.rating || 0,
       studentVerified: Boolean(student?.verified),
       proposal: params.proposal.trim(),
       portfolioLink: params.portfolioLink.trim(),
-      estimatedDays: Math.max(1, Math.min(365, Number(params.estimatedDays) || 7)),
+      estimatedDays: Math.max(
+        1,
+        Math.min(365, Number(params.estimatedDays) || 7),
+      ),
       proposedPrice,
       isBid,
       roleName: params.roleName?.trim() || undefined,
       bidHistory: [
         {
           at: now,
-          actor: 'student',
-          note: isBid ? 'Initial bid submitted' : 'Application submitted',
+          actor: "student",
+          note: isBid ? "Initial bid submitted" : "Application submitted",
           proposedPrice,
           estimatedDays: Math.max(1, Number(params.estimatedDays) || 7),
         },
       ],
-      status: 'submitted',
+      status: "submitted",
       createdAt: now,
       updatedAt: now,
     };
 
     try {
       await runTransaction(db, async (tx) => {
-        const ref = doc(db, 'applications', appId);
+        const ref = doc(db, "applications", appId);
         const existing = await tx.get(ref);
-        if (existing.exists() && (existing.data() as Application).status !== 'withdrawn') {
-          throw new Error('DUPLICATE_APP');
+        if (
+          existing.exists() &&
+          (existing.data() as Application).status !== "withdrawn"
+        ) {
+          throw new Error("DUPLICATE_APP");
         }
         tx.set(ref, stripUndefined(appDoc));
       });
       await createNotificationDoc(
         project.ownerId,
-        isBid ? 'New Bid Submitted' : 'New Application Received',
-        `${appDoc.studentName} ${isBid ? `bid ₹${proposedPrice.toLocaleString('en-IN')}` : 'applied'} on ${project.title}.`,
-        isBid ? 'bid' : 'application',
-        'applications'
+        isBid ? "New Bid Submitted" : "New Application Received",
+        `${appDoc.studentName} ${isBid ? `bid ₹${proposedPrice.toLocaleString("en-IN")}` : "applied"} on ${project.title}.`,
+        isBid ? "bid" : "application",
+        "applications",
       );
       await logActivity({
-        type: isBid ? 'bid_submitted' : 'project_applied',
-        label: `${isBid ? 'Submitted bid' : 'Applied'} on "${project.title}"`,
+        type: isBid ? "bid_submitted" : "project_applied",
+        label: `${isBid ? "Submitted bid" : "Applied"} on "${project.title}"`,
         relatedProjectId: project.id,
         relatedEntityId: appId,
-        visibility: student?.visibility?.heatmapPublic === false ? 'private' : 'public',
+        visibility:
+          student?.visibility?.heatmapPublic === false ? "private" : "public",
       });
-      toast.success(isBid ? 'Bid submitted to business' : 'Application submitted successfully');
+      toast.success(
+        isBid
+          ? "Bid submitted to business"
+          : "Application submitted successfully",
+      );
       return true;
     } catch (err) {
-      if (err instanceof Error && err.message === 'DUPLICATE_APP') {
-        toast.error('You have already submitted an active application or bid for this project.');
+      if (err instanceof Error && err.message === "DUPLICATE_APP") {
+        toast.error(
+          "You have already submitted an active application or bid for this project.",
+        );
       } else {
-        toast.error(formatReadableError(err, 'Could not submit application.'));
+        toast.error(formatReadableError(err, "Could not submit application."));
       }
       return false;
     }
@@ -1828,22 +2282,32 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     portfolioLink?: string;
     note?: string;
   }): Promise<boolean> => {
-    if (!currentUser || currentUser.role !== 'student') return false;
+    if (!currentUser || currentUser.role !== "student") return false;
     const app = applications.find((a) => a.id === params.appId);
     if (!app) return false;
-    if (app.status === 'accepted' || app.status === 'rejected' || app.status === 'withdrawn') {
-      toast.error('This bid can no longer be edited.');
+    if (
+      app.status === "accepted" ||
+      app.status === "rejected" ||
+      app.status === "withdrawn"
+    ) {
+      toast.error("This bid can no longer be edited.");
       return false;
     }
     const now = new Date().toISOString();
-    const nextPrice = params.proposedPrice !== undefined ? Math.max(0, params.proposedPrice) : app.proposedPrice;
-    const nextDays = params.estimatedDays !== undefined ? Math.max(1, params.estimatedDays) : app.estimatedDays;
+    const nextPrice =
+      params.proposedPrice !== undefined
+        ? Math.max(0, params.proposedPrice)
+        : app.proposedPrice;
+    const nextDays =
+      params.estimatedDays !== undefined
+        ? Math.max(1, params.estimatedDays)
+        : app.estimatedDays;
     const nextHistory = [
       ...(app.bidHistory || []),
       {
         at: now,
-        actor: 'student' as const,
-        note: params.note?.trim() || 'Updated bid terms',
+        actor: "student" as const,
+        note: params.note?.trim() || "Updated bid terms",
         proposedPrice: nextPrice,
         estimatedDays: nextDays,
       },
@@ -1851,7 +2315,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await updateDoc(
-        doc(db, 'applications', params.appId),
+        doc(db, "applications", params.appId),
         stripUndefined({
           proposal: params.proposal?.trim() ?? app.proposal,
           portfolioLink: params.portfolioLink?.trim() ?? app.portfolioLink,
@@ -1859,19 +2323,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           estimatedDays: nextDays,
           bidHistory: nextHistory,
           updatedAt: now,
-        })
+        }),
       );
       await createNotificationDoc(
         app.businessId,
-        'Bid Updated',
-        `${app.studentName} updated their bid for ${app.projectTitle} (₹${(nextPrice || 0).toLocaleString('en-IN')}, ${nextDays} days).`,
-        'bid',
-        'applications'
+        "Bid Updated",
+        `${app.studentName} updated their bid for ${app.projectTitle} (₹${(nextPrice || 0).toLocaleString("en-IN")}, ${nextDays} days).`,
+        "bid",
+        "applications",
       );
-      toast.success('Bid updated');
+      toast.success("Bid updated");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update bid.'));
+      toast.error(formatReadableError(err, "Could not update bid."));
       return false;
     }
   };
@@ -1880,17 +2344,20 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (!currentUser) return;
     const now = new Date().toISOString();
     try {
-      await updateDoc(doc(db, 'applications', appId), { status: 'withdrawn', updatedAt: now });
-      toast.success('Application withdrawn');
+      await updateDoc(doc(db, "applications", appId), {
+        status: "withdrawn",
+        updatedAt: now,
+      });
+      toast.success("Application withdrawn");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not withdraw application.'));
+      toast.error(formatReadableError(err, "Could not withdraw application."));
     }
   };
 
   const updateApplicationStatus = async (
     appId: string,
     status: ApplicationStatus,
-    negotiationNote?: string
+    negotiationNote?: string,
   ) => {
     const app = applications.find((a) => a.id === appId);
     if (!app) return;
@@ -1900,23 +2367,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       patch.negotiationNote = negotiationNote.trim();
       patch.bidHistory = [
         ...(app.bidHistory || []),
-        { at: now, actor: 'business', note: negotiationNote.trim() },
+        { at: now, actor: "business", note: negotiationNote.trim() },
       ].slice(-25);
     }
     try {
-      await updateDoc(doc(db, 'applications', appId), stripUndefined(patch));
+      await updateDoc(doc(db, "applications", appId), stripUndefined(patch));
       await createNotificationDoc(
         app.studentId,
-        `Application ${status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}`,
+        `Application ${status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`,
         negotiationNote?.trim()
           ? `${app.businessName} sent a note on ${app.projectTitle}: "${negotiationNote.trim().slice(0, 120)}"`
-          : `Your application for ${app.projectTitle} is now ${status.replace(/_/g, ' ')}.`,
-        status === 'negotiating' ? 'bid' : 'application',
-        'applications'
+          : `Your application for ${app.projectTitle} is now ${status.replace(/_/g, " ")}.`,
+        status === "negotiating" ? "bid" : "application",
+        "applications",
       );
-      toast.success(`Application marked as ${status.replace(/_/g, ' ')}`);
+      toast.success(`Application marked as ${status.replace(/_/g, " ")}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update application status.'));
+      toast.error(
+        formatReadableError(err, "Could not update application status."),
+      );
     }
   };
 
@@ -1925,10 +2394,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     agreedBudget: number;
     deadline: string;
     roleName?: string;
-    milestones: { title: string; description: string; amount: number; dueDate: string }[];
+    milestones: {
+      title: string;
+      description: string;
+      amount: number;
+      dueDate: string;
+    }[];
   }): Promise<Assignment | null> => {
     const app = applications.find((a) => a.id === params.appId);
-    const project = app ? projects.find((p) => p.id === app.projectId) : undefined;
+    const project = app
+      ? projects.find((p) => p.id === app.projectId)
+      : undefined;
     if (!app || !project || !currentUser) return null;
 
     // Prevent duplicate role assignment in multi-student projects
@@ -1936,17 +2412,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (project.isTeamProject && chosenRole && project.teamRoles) {
       const slot = project.teamRoles.find((r) => r.roleName === chosenRole);
       if (slot?.assignedStudentId && slot.assignedStudentId !== app.studentId) {
-        toast.error(`The role "${chosenRole}" is already assigned to ${slot.assignedStudentName}.`);
+        toast.error(
+          `The role "${chosenRole}" is already assigned to ${slot.assignedStudentName}.`,
+        );
         return null;
       }
     }
 
     const now = new Date().toISOString();
-    const assignmentId = safeId('asg');
+    const assignmentId = safeId("asg");
     const convId = `conv_${assignmentId}`;
 
     const builtMilestones: Milestone[] = params.milestones.map((m, i) => ({
-      id: safeId('ms'),
+      id: safeId("ms"),
       assignmentId,
       projectId: project.id,
       studentId: app.studentId,
@@ -1955,13 +2433,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       description: m.description.trim(),
       amount: Math.max(0, Number(m.amount)),
       dueDate: m.dueDate || params.deadline,
-      status: i === 0 ? 'in_progress' : 'pending',
+      status: i === 0 ? "in_progress" : "pending",
       history: [
         {
           at: now,
           actorId: currentUser.uid,
           actorName: currentUser.displayName,
-          action: i === 0 ? 'Milestone created and started' : 'Milestone created',
+          action:
+            i === 0 ? "Milestone created and started" : "Milestone created",
         },
       ],
       createdAt: now,
@@ -1971,7 +2450,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const existingTeamIds = assignments
       .filter((a) => a.projectId === project.id)
       .map((a) => a.studentId);
-    const teamMemberIds = Array.from(new Set([...existingTeamIds, app.studentId]));
+    const teamMemberIds = Array.from(
+      new Set([...existingTeamIds, app.studentId]),
+    );
 
     const assignment: Assignment = {
       id: assignmentId,
@@ -1986,14 +2467,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       teamMemberIds,
       agreedBudget: Math.max(0, Number(params.agreedBudget)),
       deadline: params.deadline,
-      status: 'active',
-      progress: builtMilestones.length > 0 ? Math.round((0.25 / builtMilestones.length) * 100) : 0,
+      status: "active",
+      progress:
+        builtMilestones.length > 0
+          ? Math.round((0.25 / builtMilestones.length) * 100)
+          : 0,
       requirements: project.description,
       milestones: builtMilestones,
       activities: [
         {
-          id: safeId('act'),
-          text: `Hired ${app.studentName}${chosenRole ? ` as ${chosenRole}` : ''} and created shared workspace`,
+          id: safeId("act"),
+          text: `Hired ${app.studentName}${chosenRole ? ` as ${chosenRole}` : ""} and created shared workspace`,
           actor: currentUser.displayName,
           timestamp: now,
         },
@@ -2012,7 +2496,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       assignmentId,
       projectId: project.id,
       projectTitle: project.title,
-      lastMessageText: 'Workspace opened — start collaborating here.',
+      lastMessageText: "Workspace opened — start collaborating here.",
       lastMessageAt: now,
       lastSenderId: currentUser.uid,
       createdAt: now,
@@ -2021,8 +2505,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     const updatedRoles = project.teamRoles?.map((slot) =>
       chosenRole && slot.roleName === chosenRole
-        ? { ...slot, assignedStudentId: app.studentId, assignedStudentName: app.studentName }
-        : slot
+        ? {
+            ...slot,
+            assignedStudentId: app.studentId,
+            assignedStudentName: app.studentName,
+          }
+        : slot,
     );
     const allRolesFilled =
       !project.isTeamProject ||
@@ -2031,26 +2519,34 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const batch = writeBatch(db);
-      batch.set(doc(db, 'assignments', assignmentId), stripUndefined(assignment));
-      batch.set(doc(db, 'conversations', convId), stripUndefined(conversation));
-      batch.update(doc(db, 'applications', app.id), { status: 'accepted', updatedAt: now });
+      batch.set(
+        doc(db, "assignments", assignmentId),
+        stripUndefined(assignment),
+      );
+      batch.set(doc(db, "conversations", convId), stripUndefined(conversation));
+      batch.update(doc(db, "applications", app.id), {
+        status: "accepted",
+        updatedAt: now,
+      });
       batch.update(
-        doc(db, 'projects', project.id),
+        doc(db, "projects", project.id),
         stripUndefined({
-          status: allRolesFilled ? 'in_progress' : 'open',
+          status: allRolesFilled ? "in_progress" : "open",
           ...(updatedRoles ? { teamRoles: updatedRoles } : {}),
           updatedAt: now,
-        })
+        }),
       );
 
       for (let i = 0; i < builtMilestones.length; i++) {
         const ms = builtMilestones[i];
-        batch.set(doc(db, 'milestones', ms.id), stripUndefined(ms));
+        batch.set(doc(db, "milestones", ms.id), stripUndefined(ms));
 
-        const txId = safeId('pay');
-        const invId = safeId('inv');
+        const txId = safeId("pay");
+        const invId = safeId("inv");
         const reference = `WP-INV-${Date.now().toString().slice(-6)}${i}`;
-        const payStatus = serverConfig.razorpayConfigured ? 'pending' : 'awaiting_gateway';
+        const payStatus = serverConfig.razorpayConfigured
+          ? "pending"
+          : "awaiting_gateway";
         const payment: PaymentRecord = {
           id: txId,
           assignmentId,
@@ -2063,8 +2559,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           businessName: app.businessName,
           milestoneTitle: ms.title,
           amount: ms.amount,
-          currency: 'INR',
-          paymentMethod: serverConfig.razorpayConfigured ? 'Razorpay' : 'Unconfigured Gateway',
+          currency: "INR",
+          paymentMethod: serverConfig.razorpayConfigured
+            ? "Razorpay"
+            : "Unconfigured Gateway",
           status: payStatus,
           reference,
           createdAt: now,
@@ -2082,38 +2580,40 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           businessId: app.businessId,
           businessName: app.businessName,
           amount: ms.amount,
-          currency: 'INR',
-          paymentMethod: payment.paymentMethod || 'Pending Setup',
+          currency: "INR",
+          paymentMethod: payment.paymentMethod || "Pending Setup",
           reference,
           status: payStatus,
           issuedAt: now,
           createdAt: now,
         };
-        batch.set(doc(db, 'transactions', txId), stripUndefined(payment));
-        batch.set(doc(db, 'invoices', invId), stripUndefined(invoice));
+        batch.set(doc(db, "transactions", txId), stripUndefined(payment));
+        batch.set(doc(db, "invoices", invId), stripUndefined(invoice));
       }
 
       await batch.commit();
 
       await createNotificationDoc(
         app.studentId,
-        'You Were Hired',
+        "You Were Hired",
         `${app.businessName} accepted your proposal for ${project.title}. Your workspace is now live.`,
-        'hire',
-        'active'
+        "hire",
+        "active",
       );
       await logActivity({
         userId: currentUser.uid,
-        type: 'project_started',
+        type: "project_started",
         label: `Started project "${project.title}" with ${app.studentName}`,
         relatedProjectId: project.id,
         relatedEntityId: assignmentId,
-        visibility: 'public',
+        visibility: "public",
       });
-      toast.success(`Hired ${app.studentName} — workspace & milestones created in Firestore`);
+      toast.success(
+        `Hired ${app.studentName} — workspace & milestones created in Firestore`,
+      );
       return assignment;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Failed to hire applicant.'));
+      toast.error(formatReadableError(err, "Failed to hire applicant."));
       return null;
     }
   };
@@ -2123,9 +2623,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const computeProgress = (list: Milestone[]) => {
     if (list.length === 0) return 0;
     const score = list.reduce((acc, m) => {
-      if (m.status === 'approved' || m.status === 'completed') return acc + 1;
-      if (m.status === 'submitted') return acc + 0.65;
-      if (m.status === 'in_progress' || m.status === 'revision_requested') return acc + 0.25;
+      if (m.status === "approved" || m.status === "completed") return acc + 1;
+      if (m.status === "submitted") return acc + 0.65;
+      if (m.status === "in_progress" || m.status === "revision_requested")
+        return acc + 0.25;
       return acc;
     }, 0);
     return Math.round((score / list.length) * 100);
@@ -2136,17 +2637,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     milestoneId: string,
     note: string,
     link: string,
-    file?: File | null
+    file?: File | null,
   ): Promise<boolean> => {
-    if (!currentUser || currentUser.role !== 'student') return false;
+    if (!currentUser || currentUser.role !== "student") return false;
     const assignment = assignments.find((a) => a.id === assignmentId);
     if (!assignment) return false;
     const ms =
       milestones.find((m) => m.id === milestoneId) ||
       assignment.milestones.find((m) => m.id === milestoneId);
     if (!ms) return false;
-    if (ms.status !== 'in_progress' && ms.status !== 'revision_requested') {
-      toast.error('This milestone is not currently open for submission.');
+    if (ms.status !== "in_progress" && ms.status !== "revision_requested") {
+      toast.error("This milestone is not currently open for submission.");
       return false;
     }
 
@@ -2154,17 +2655,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     let fileName: string | undefined;
     if (file) {
       try {
-        const up = await uploadStorageFile(`deliverables/${assignmentId}/${milestoneId}`, file);
+        const up = await uploadStorageFile(
+          `deliverables/${assignmentId}/${milestoneId}`,
+          file,
+        );
         fileUrl = up.url;
         fileName = up.name;
       } catch (err) {
-        toast.error(formatReadableError(err, 'Deliverable file upload failed. Confirm Storage rules are enabled.'));
+        toast.error(
+          formatReadableError(
+            err,
+            "Deliverable file upload failed. Confirm Storage rules are enabled.",
+          ),
+        );
         return false;
       }
     }
 
     const now = new Date().toISOString();
-    const submissionId = safeId('sub');
+    const submissionId = safeId("sub");
     const submission: SubmissionRecord = {
       id: submissionId,
       assignmentId,
@@ -2184,32 +2693,37 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         at: now,
         actorId: currentUser.uid,
         actorName: currentUser.displayName,
-        action: 'Deliverable submitted for review',
+        action: "Deliverable submitted for review",
         note: note.trim().slice(0, 140),
       },
     ].slice(-30);
 
     try {
       const batch = writeBatch(db);
-      batch.set(doc(db, 'submissions', submissionId), stripUndefined(submission));
+      batch.set(
+        doc(db, "submissions", submissionId),
+        stripUndefined(submission),
+      );
       batch.update(
-        doc(db, 'milestones', milestoneId),
+        doc(db, "milestones", milestoneId),
         stripUndefined({
-          status: 'submitted',
+          status: "submitted",
           submissionNote: note.trim(),
           submissionLink: link.trim(),
-          ...(fileUrl ? { submissionFileUrl: fileUrl, submissionFileName: fileName } : {}),
+          ...(fileUrl
+            ? { submissionFileUrl: fileUrl, submissionFileName: fileName }
+            : {}),
           history: nextHistory,
           submittedAt: now,
           updatedAt: now,
-        })
+        }),
       );
       batch.update(
-        doc(db, 'assignments', assignmentId),
+        doc(db, "assignments", assignmentId),
         stripUndefined({
           activities: [
             {
-              id: safeId('act'),
+              id: safeId("act"),
               text: `Submitted deliverable for "${ms.title}"`,
               actor: currentUser.displayName,
               timestamp: now,
@@ -2217,27 +2731,27 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             ...(assignment.activities || []),
           ].slice(0, 80),
           updatedAt: now,
-        })
+        }),
       );
       await batch.commit();
 
       await createNotificationDoc(
         assignment.businessId,
-        'Deliverable Submitted',
+        "Deliverable Submitted",
         `${assignment.studentName} submitted "${ms.title}" in ${assignment.projectTitle}.`,
-        'milestone',
-        'active'
+        "milestone",
+        "active",
       );
       await logActivity({
-        type: 'deliverable_submitted',
+        type: "deliverable_submitted",
         label: `Submitted deliverable for "${ms.title}" (${assignment.projectTitle})`,
         relatedProjectId: assignment.projectId,
         relatedEntityId: milestoneId,
       });
-      toast.success('Deliverable submitted for business review');
+      toast.success("Deliverable submitted for business review");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not submit deliverable.'));
+      toast.error(formatReadableError(err, "Could not submit deliverable."));
       return false;
     }
   };
@@ -2246,10 +2760,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     assignmentId: string,
     milestoneId: string,
     approved: boolean,
-    revisionNote?: string
+    revisionNote?: string,
   ): Promise<boolean> => {
-    if (!currentUser || (currentUser.role !== 'business' && currentUser.role !== 'admin')) {
-      toast.error('Only the project business or an admin can review milestones.');
+    if (
+      !currentUser ||
+      (currentUser.role !== "business" && currentUser.role !== "admin")
+    ) {
+      toast.error(
+        "Only the project business or an admin can review milestones.",
+      );
       return false;
     }
     const assignment = assignments.find((a) => a.id === assignmentId);
@@ -2257,28 +2776,33 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     const normalizedList = milestones
       .filter((m) => m.assignmentId === assignmentId)
-      .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
-    const activeList = normalizedList.length > 0 ? normalizedList : assignment.milestones;
+      .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    const activeList =
+      normalizedList.length > 0 ? normalizedList : assignment.milestones;
     const ms = activeList.find((m) => m.id === milestoneId);
     if (!ms) return false;
 
-    if (ms.status !== 'submitted') {
-      toast.error('Milestones can only be approved or sent for revision AFTER the student submits deliverables.');
+    if (ms.status !== "submitted") {
+      toast.error(
+        "Milestones can only be approved or sent for revision AFTER the student submits deliverables.",
+      );
       return false;
     }
 
     const now = new Date().toISOString();
-    const nextStatus = approved ? 'approved' : 'revision_requested';
+    const nextStatus = approved ? "approved" : "revision_requested";
     let activatedNextId: string | null = null;
 
     const updatedList = activeList.map((m) => {
       if (m.id === milestoneId) {
         return {
           ...m,
-          status: nextStatus as Milestone['status'],
+          status: nextStatus as Milestone["status"],
           approvedAt: approved ? now : m.approvedAt,
           completedAt: approved ? now : m.completedAt,
-          revisionNote: approved ? undefined : revisionNote?.trim() || 'Please refine and resubmit.',
+          revisionNote: approved
+            ? undefined
+            : revisionNote?.trim() || "Please refine and resubmit.",
           updatedAt: now,
           history: [
             ...(m.history || []),
@@ -2286,17 +2810,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
               at: now,
               actorId: currentUser.uid,
               actorName: currentUser.displayName,
-              action: approved ? 'Milestone approved' : 'Revision requested',
+              action: approved ? "Milestone approved" : "Revision requested",
               note: approved ? undefined : revisionNote?.trim(),
             },
           ].slice(-30),
         };
       }
-      if (approved && !activatedNextId && m.status === 'pending') {
+      if (approved && !activatedNextId && m.status === "pending") {
         activatedNextId = m.id;
         return {
           ...m,
-          status: 'in_progress' as const,
+          status: "in_progress" as const,
           updatedAt: now,
           history: [
             ...(m.history || []),
@@ -2304,7 +2828,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
               at: now,
               actorId: currentUser.uid,
               actorName: currentUser.displayName,
-              action: 'Milestone activated',
+              action: "Milestone activated",
             },
           ].slice(-30),
         };
@@ -2312,14 +2836,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       return m;
     });
 
-    const allApproved = updatedList.every((m) => m.status === 'approved' || m.status === 'completed');
+    const allApproved = updatedList.every(
+      (m) => m.status === "approved" || m.status === "completed",
+    );
     const nextProgress = computeProgress(updatedList);
 
     try {
       const batch = writeBatch(db);
       const targetMs = updatedList.find((m) => m.id === milestoneId)!;
       batch.update(
-        doc(db, 'milestones', milestoneId),
+        doc(db, "milestones", milestoneId),
         stripUndefined({
           status: targetMs.status,
           ...(approved
@@ -2327,27 +2853,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             : { revisionNote: targetMs.revisionNote }),
           history: targetMs.history,
           updatedAt: now,
-        })
+        }),
       );
       if (activatedNextId) {
         const nextMs = updatedList.find((m) => m.id === activatedNextId)!;
         batch.update(
-          doc(db, 'milestones', activatedNextId),
-          stripUndefined({ status: 'in_progress', history: nextMs.history, updatedAt: now })
+          doc(db, "milestones", activatedNextId),
+          stripUndefined({
+            status: "in_progress",
+            history: nextMs.history,
+            updatedAt: now,
+          }),
         );
       }
       batch.update(
-        doc(db, 'assignments', assignmentId),
+        doc(db, "assignments", assignmentId),
         stripUndefined({
           milestones: updatedList,
           progress: nextProgress,
-          status: allApproved ? 'completed' : assignment.status,
+          status: allApproved ? "completed" : assignment.status,
           ...(allApproved ? { completedAt: now } : {}),
           activities: [
             {
-              id: safeId('act'),
+              id: safeId("act"),
               text: approved
-                ? `Approved "${ms.title}" (₹${ms.amount.toLocaleString('en-IN')}) — gateway settlement tracked in Payments`
+                ? `Approved "${ms.title}" (₹${ms.amount.toLocaleString("en-IN")}) — gateway settlement tracked in Payments`
                 : `Requested revisions on "${ms.title}"`,
               actor: currentUser.displayName,
               timestamp: now,
@@ -2355,11 +2885,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             ...(assignment.activities || []),
           ].slice(0, 80),
           updatedAt: now,
-        })
+        }),
       );
       if (allApproved) {
-        batch.update(doc(db, 'projects', assignment.projectId), {
-          status: 'completed',
+        batch.update(doc(db, "projects", assignment.projectId), {
+          status: "completed",
           updatedAt: now,
         });
       }
@@ -2367,16 +2897,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
       await createNotificationDoc(
         assignment.studentId,
-        approved ? 'Milestone Approved' : 'Revision Requested',
+        approved ? "Milestone Approved" : "Revision Requested",
         approved
           ? `${assignment.businessName} approved "${ms.title}".`
           : `${assignment.businessName} requested updates on "${ms.title}".`,
-        'milestone',
-        'active'
+        "milestone",
+        "active",
       );
       if (approved) {
         await logActivity({
-          type: 'milestone_completed',
+          type: "milestone_completed",
           label: `Approved milestone "${ms.title}" (${assignment.projectTitle})`,
           relatedProjectId: assignment.projectId,
           relatedEntityId: milestoneId,
@@ -2384,7 +2914,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
       if (allApproved) {
         await logActivity({
-          type: 'project_completed',
+          type: "project_completed",
           label: `Completed project "${assignment.projectTitle}"`,
           relatedProjectId: assignment.projectId,
           relatedEntityId: assignmentId,
@@ -2394,13 +2924,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       toast.success(
         approved
           ? serverConfig.razorpayConfigured
-            ? 'Milestone approved'
-            : 'Milestone approved (payment remains awaiting gateway settlement)'
-          : 'Revision request sent to student'
+            ? "Milestone approved"
+            : "Milestone approved (payment remains awaiting gateway settlement)"
+          : "Revision request sent to student",
       );
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update milestone review.'));
+      toast.error(
+        formatReadableError(err, "Could not update milestone review."),
+      );
       return false;
     }
   };
@@ -2411,13 +2943,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     (otherUserId: string) =>
       Boolean(
         currentUser &&
-          blockedUsers.some(
-            (b) =>
-              (b.blockerId === currentUser.uid && b.blockedId === otherUserId) ||
-              (b.blockerId === otherUserId && b.blockedId === currentUser.uid)
-          )
+        blockedUsers.some(
+          (b) =>
+            (b.blockerId === currentUser.uid && b.blockedId === otherUserId) ||
+            (b.blockerId === otherUserId && b.blockedId === currentUser.uid),
+        ),
       ),
-    [blockedUsers, currentUser]
+    [blockedUsers, currentUser],
   );
 
   const getOrCreateConversation = async (params: {
@@ -2429,11 +2961,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }): Promise<Conversation | null> => {
     if (!currentUser) return null;
     if (isUserBlocked(params.otherUserId)) {
-      toast.error('Messaging is disabled because one of you has blocked the other.');
+      toast.error(
+        "Messaging is disabled because one of you has blocked the other.",
+      );
       return null;
     }
     const existing = conversations.find((c) => {
-      if (params.assignmentId && c.assignmentId === params.assignmentId) return true;
+      if (params.assignmentId && c.assignmentId === params.assignmentId)
+        return true;
       return (
         !params.assignmentId &&
         !c.assignmentId &&
@@ -2443,7 +2978,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     });
     if (existing) return existing;
 
-    const sortedPair = [currentUser.uid, params.otherUserId].sort().join('_');
+    const sortedPair = [currentUser.uid, params.otherUserId].sort().join("_");
     const convId = params.assignmentId
       ? `conv_${params.assignmentId}`
       : `conv_dm_${sortedPair}`.slice(0, 120);
@@ -2458,17 +2993,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       assignmentId: params.assignmentId,
       projectId: params.projectId,
       projectTitle: params.projectTitle,
-      lastMessageText: '',
+      lastMessageText: "",
       lastMessageAt: now,
       lastSenderId: currentUser.uid,
       createdAt: now,
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'conversations', convId), stripUndefined(conv));
+      await setDoc(doc(db, "conversations", convId), stripUndefined(conv));
       return conv;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not open conversation.'));
+      toast.error(formatReadableError(err, "Could not open conversation."));
       return null;
     }
   };
@@ -2477,29 +3012,35 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     (
       conversationId: string,
       onData: (msgs: ChatMessage[]) => void,
-      onError: (msg: string) => void
+      onError: (msg: string) => void,
     ): Unsubscribe => {
       return onSnapshot(
         query(
-          collection(db, 'messages'),
-          where('conversationId', '==', conversationId),
-          limit(150)
+          collection(db, "messages"),
+          where("conversationId", "==", conversationId),
+          limit(150),
         ),
         (snap) => {
-          const items = snap.docs.map((d) => ({ ...(d.data() as ChatMessage), id: d.id }));
-          items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+          const items = snap.docs.map((d) => ({
+            ...(d.data() as ChatMessage),
+            id: d.id,
+          }));
+          items.sort(
+            (a, b) =>
+              new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+          );
           onData(items);
         },
-        (err) => onError(formatReadableError(err, 'Failed to load messages.'))
+        (err) => onError(formatReadableError(err, "Failed to load messages.")),
       );
     },
-    []
+    [],
   );
 
   const sendMessage = async (
     conversationId: string,
     text: string,
-    attachmentFile?: File | null
+    attachmentFile?: File | null,
   ): Promise<boolean> => {
     if (!currentUser) return false;
     if (!text.trim() && !attachmentFile) return false;
@@ -2507,7 +3048,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (!conv) return false;
     const otherId = conv.participantIds.find((id) => id !== currentUser.uid);
     if (otherId && isUserBlocked(otherId)) {
-      toast.error('Cannot send message — this conversation is blocked.');
+      toast.error("Cannot send message — this conversation is blocked.");
       return false;
     }
 
@@ -2516,19 +3057,29 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     let attachmentType: string | undefined;
     if (attachmentFile) {
       try {
-        const up = await uploadStorageFile(`messages/${conversationId}`, attachmentFile);
+        const up = await uploadStorageFile(
+          `messages/${conversationId}`,
+          attachmentFile,
+        );
         attachmentUrl = up.url;
         attachmentName = up.name;
         attachmentType = up.contentType;
       } catch (err) {
-        toast.error(formatReadableError(err, 'Attachment upload failed. Check Storage setup.'));
+        toast.error(
+          formatReadableError(
+            err,
+            "Attachment upload failed. Check Storage setup.",
+          ),
+        );
         return false;
       }
     }
 
     const now = new Date().toISOString();
-    const msgId = safeId('msg');
-    const cleanText = text.trim() || (attachmentName ? `Sent attachment: ${attachmentName}` : '');
+    const msgId = safeId("msg");
+    const cleanText =
+      text.trim() ||
+      (attachmentName ? `Sent attachment: ${attachmentName}` : "");
     const msg: ChatMessage = {
       id: msgId,
       conversationId,
@@ -2547,8 +3098,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const batch = writeBatch(db);
-      batch.set(doc(db, 'messages', msgId), stripUndefined(msg));
-      batch.update(doc(db, 'conversations', conversationId), {
+      batch.set(doc(db, "messages", msgId), stripUndefined(msg));
+      batch.update(doc(db, "conversations", conversationId), {
         lastMessageText: cleanText.slice(0, 380),
         lastMessageAt: now,
         lastSenderId: currentUser.uid,
@@ -2561,27 +3112,32 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           otherId,
           `Message from ${currentUser.displayName}`,
           cleanText.slice(0, 120),
-          'message',
-          'messages'
+          "message",
+          "messages",
         );
       }
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Message failed to send.'));
+      toast.error(formatReadableError(err, "Message failed to send."));
       return false;
     }
   };
 
-  const markConversationRead = async (conversationId: string, messagesList: ChatMessage[]) => {
+  const markConversationRead = async (
+    conversationId: string,
+    messagesList: ChatMessage[],
+  ) => {
     if (!currentUser) return;
     const unread = messagesList.filter(
-      (m) => m.conversationId === conversationId && !m.readBy?.includes(currentUser.uid)
+      (m) =>
+        m.conversationId === conversationId &&
+        !m.readBy?.includes(currentUser.uid),
     );
     if (unread.length === 0) return;
     try {
       const batch = writeBatch(db);
       unread.slice(0, 25).forEach((m) => {
-        batch.update(doc(db, 'messages', m.id), {
+        batch.update(doc(db, "messages", m.id), {
           readBy: Array.from(new Set([...(m.readBy || []), currentUser.uid])),
         });
       });
@@ -2598,13 +3154,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     method: string;
     payoutDetail: string;
   }): Promise<boolean> => {
-    if (!currentUser || currentUser.role !== 'student') return false;
+    if (!currentUser || currentUser.role !== "student") return false;
     const amount = Number(params.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error('Enter a valid withdrawal amount.');
+      toast.error("Enter a valid withdrawal amount.");
       return false;
     }
-    const id = safeId('wdr');
+    const id = safeId("wdr");
     const now = new Date().toISOString();
     const record: WithdrawalRequest = {
       id,
@@ -2613,20 +3169,24 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       amount,
       method: params.method.trim(),
       payoutDetail: params.payoutDetail.trim(),
-      status: serverConfig.razorpayConfigured ? 'requested' : 'pending_configuration',
+      status: serverConfig.razorpayConfigured
+        ? "requested"
+        : "pending_configuration",
       createdAt: now,
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'withdrawals', id), stripUndefined(record));
+      await setDoc(doc(db, "withdrawals", id), stripUndefined(record));
       toast.success(
         serverConfig.razorpayConfigured
-          ? 'Withdrawal request recorded for payout processing.'
-          : 'Withdrawal request saved as pending_configuration — live payout gateway credentials are required to transfer funds.'
+          ? "Withdrawal request recorded for payout processing."
+          : "Withdrawal request saved as pending_configuration — live payout gateway credentials are required to transfer funds.",
       );
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not submit withdrawal request.'));
+      toast.error(
+        formatReadableError(err, "Could not submit withdrawal request."),
+      );
       return false;
     }
   };
@@ -2638,11 +3198,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     rating: number;
     comment: string;
   }): Promise<boolean> => {
-    if (!currentUser || currentUser.role === 'admin') return false;
+    if (!currentUser || currentUser.role === "admin") return false;
     const asg = assignments.find((a) => a.id === params.assignmentId);
     if (!asg) return false;
-    if (asg.status !== 'completed') {
-      toast.error('Verified reviews can only be submitted after project completion.');
+    if (asg.status !== "completed") {
+      toast.error(
+        "Verified reviews can only be submitted after project completion.",
+      );
       return false;
     }
     const isStudent = currentUser.uid === asg.studentId;
@@ -2655,10 +3217,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       projectTitle: asg.projectTitle,
       reviewerId: currentUser.uid,
       reviewerName: currentUser.displayName,
-      reviewerRole: isStudent ? 'student' : 'business',
+      reviewerRole: isStudent ? "student" : "business",
       revieweeId: isStudent ? asg.businessId : asg.studentId,
       revieweeName: isStudent ? asg.businessName : asg.studentName,
-      revieweeRole: isStudent ? 'business' : 'student',
+      revieweeRole: isStudent ? "business" : "student",
       rating: Math.max(1, Math.min(5, Math.round(params.rating))),
       comment: params.comment.trim(),
       hidden: false,
@@ -2667,31 +3229,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await runTransaction(db, async (tx) => {
-        const ref = doc(db, 'reviews', reviewId);
+        const ref = doc(db, "reviews", reviewId);
         const snap = await tx.get(ref);
-        if (snap.exists()) throw new Error('DUPLICATE_REVIEW');
+        if (snap.exists()) throw new Error("DUPLICATE_REVIEW");
         tx.set(ref, stripUndefined(review));
       });
       await createNotificationDoc(
         review.revieweeId,
-        'New Verified Review',
+        "New Verified Review",
         `${review.reviewerName} left a ${review.rating}/5 review on ${asg.projectTitle}.`,
-        'review',
-        'profile'
+        "review",
+        "profile",
       );
       await logActivity({
-        type: 'review_received',
+        type: "review_received",
         label: `Submitted verified ${review.rating}/5 review for "${asg.projectTitle}"`,
         relatedProjectId: asg.projectId,
         relatedEntityId: reviewId,
       });
-      toast.success('Verified review published');
+      toast.success("Verified review published");
       return true;
     } catch (err) {
-      if (err instanceof Error && err.message === 'DUPLICATE_REVIEW') {
-        toast.error('You have already reviewed this completed assignment.');
+      if (err instanceof Error && err.message === "DUPLICATE_REVIEW") {
+        toast.error("You have already reviewed this completed assignment.");
       } else {
-        toast.error(formatReadableError(err, 'Could not submit review.'));
+        toast.error(formatReadableError(err, "Could not submit review."));
       }
       return false;
     }
@@ -2709,7 +3271,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const asg = assignments.find((a) => a.id === params.assignmentId);
     if (!asg) return false;
     const now = new Date().toISOString();
-    const id = safeId('dsp');
+    const id = safeId("dsp");
     const dispute: DisputeRecord = {
       id,
       assignmentId: asg.id,
@@ -2723,25 +3285,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       category: params.category,
       description: params.description.trim(),
       evidence: params.evidence.trim(),
-      status: 'open',
+      status: "open",
       createdAt: now,
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'disputes', id), stripUndefined(dispute));
-      toast.success('Dispute submitted for administrator review');
+      await setDoc(doc(db, "disputes", id), stripUndefined(dispute));
+      toast.success("Dispute submitted for administrator review");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not create dispute.'));
+      toast.error(formatReadableError(err, "Could not create dispute."));
       return false;
     }
   };
 
   const resolveDispute = async (
     disputeId: string,
-    status: 'reviewing' | 'resolved',
+    status: "reviewing" | "resolved",
     resolution?: string,
-    nextAssignmentStatus: AssignmentStatus = 'active'
+    nextAssignmentStatus: AssignmentStatus = "active",
   ) => {
     const target = disputes.find((d) => d.id === disputeId);
     if (!target) return;
@@ -2749,61 +3311,67 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       const batch = writeBatch(db);
       batch.update(
-        doc(db, 'disputes', disputeId),
-        stripUndefined({ status, resolution: resolution ?? target.resolution, updatedAt: now })
+        doc(db, "disputes", disputeId),
+        stripUndefined({
+          status,
+          resolution: resolution ?? target.resolution,
+          updatedAt: now,
+        }),
       );
-      if (status === 'resolved') {
-        batch.update(doc(db, 'assignments', target.assignmentId), {
+      if (status === "resolved") {
+        batch.update(doc(db, "assignments", target.assignmentId), {
           status: nextAssignmentStatus,
           updatedAt: now,
         });
       }
       await batch.commit();
       await logActivity({
-        type: 'admin_action',
+        type: "admin_action",
         label: `Dispute "${target.projectTitle}" marked ${status}`,
         relatedEntityId: disputeId,
-        visibility: 'private',
+        visibility: "private",
         validContribution: false,
       });
       toast.success(`Dispute marked ${status}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not resolve dispute.'));
+      toast.error(formatReadableError(err, "Could not resolve dispute."));
     }
   };
 
   // --- SAVED STUDENTS & TALENT COLLECTIONS ---
 
   const toggleSaveStudent = async (student: StudentProfile) => {
-    if (!currentUser || currentUser.role !== 'business') return;
+    if (!currentUser || currentUser.role !== "business") return;
     const id = `sav_${currentUser.uid}_${student.userId}`;
-    const exists = savedStudents.some((s) => s.id === id || s.studentId === student.userId);
+    const exists = savedStudents.some(
+      (s) => s.id === id || s.studentId === student.userId,
+    );
     try {
       if (exists) {
-        await deleteDoc(doc(db, 'savedStudents', id));
-        toast.success('Removed from saved students');
+        await deleteDoc(doc(db, "savedStudents", id));
+        toast.success("Removed from saved students");
       } else {
-        await setDoc(doc(db, 'savedStudents', id), {
+        await setDoc(doc(db, "savedStudents", id), {
           id,
           businessId: currentUser.uid,
           studentId: student.userId,
           studentName: student.fullName,
-          note: '',
+          note: "",
           createdAt: new Date().toISOString(),
         });
         toast.success(`Saved ${student.fullName}`);
       }
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update saved list.'));
+      toast.error(formatReadableError(err, "Could not update saved list."));
     }
   };
 
-  const createTalentCollection = async (name: string, description = '') => {
-    if (!currentUser || currentUser.role !== 'business' || !name.trim()) return;
-    const id = safeId('tcol');
+  const createTalentCollection = async (name: string, description = "") => {
+    if (!currentUser || currentUser.role !== "business" || !name.trim()) return;
+    const id = safeId("tcol");
     const now = new Date().toISOString();
     try {
-      await setDoc(doc(db, 'talentCollections', id), {
+      await setDoc(doc(db, "talentCollections", id), {
         id,
         businessId: currentUser.uid,
         name: name.trim(),
@@ -2813,50 +3381,56 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         createdAt: now,
         updatedAt: now,
       });
-      toast.success('Talent collection created');
+      toast.success("Talent collection created");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not create collection.'));
+      toast.error(formatReadableError(err, "Could not create collection."));
     }
   };
 
   const updateTalentCollection = async (
     collectionId: string,
-    patch: Partial<TalentCollection>
+    patch: Partial<TalentCollection>,
   ) => {
-    const safePatch: Record<string, unknown> = { ...patch, updatedAt: new Date().toISOString() };
+    const safePatch: Record<string, unknown> = {
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
     delete safePatch.id;
     delete safePatch.businessId;
     delete safePatch.createdAt;
     try {
-      await updateDoc(doc(db, 'talentCollections', collectionId), stripUndefined(safePatch));
-      toast.success('Collection updated');
+      await updateDoc(
+        doc(db, "talentCollections", collectionId),
+        stripUndefined(safePatch),
+      );
+      toast.success("Collection updated");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update collection.'));
+      toast.error(formatReadableError(err, "Could not update collection."));
     }
   };
 
   const deleteTalentCollection = async (collectionId: string) => {
     try {
-      await deleteDoc(doc(db, 'talentCollections', collectionId));
-      toast.success('Collection deleted');
+      await deleteDoc(doc(db, "talentCollections", collectionId));
+      toast.success("Collection deleted");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not delete collection.'));
+      toast.error(formatReadableError(err, "Could not delete collection."));
     }
   };
 
   const inviteStudentToProject = async (
     student: StudentProfile,
     project: Project,
-    note?: string
+    note?: string,
   ): Promise<boolean> => {
     if (!currentUser) return false;
     await createNotificationDoc(
       student.userId,
       `Project Invitation: ${project.title}`,
       note?.trim() ||
-        `${project.businessName} invited you to apply for "${project.title}" (₹${project.budget.toLocaleString('en-IN')}).`,
-      'application',
-      'explore'
+        `${project.businessName} invited you to apply for "${project.title}" (₹${project.budget.toLocaleString("en-IN")}).`,
+      "application",
+      "explore",
     );
     toast.success(`Invitation sent to ${student.fullName}`);
     return true;
@@ -2865,14 +3439,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // --- SAFETY: REPORTS & BLOCKING ---
 
   const submitReport = async (params: {
-    targetType: UserReport['targetType'];
+    targetType: UserReport["targetType"];
     targetId: string;
     targetLabel?: string;
     reason: string;
     details?: string;
   }): Promise<boolean> => {
     if (!currentUser) return false;
-    const id = safeId('rpt');
+    const id = safeId("rpt");
     const now = new Date().toISOString();
     const report: UserReport = {
       id,
@@ -2882,59 +3456,66 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       targetId: params.targetId,
       targetLabel: params.targetLabel,
       reason: params.reason.trim(),
-      details: params.details?.trim() || '',
-      status: 'open',
+      details: params.details?.trim() || "",
+      status: "open",
       createdAt: now,
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'reports', id), stripUndefined(report));
-      toast.success('Report submitted to administrators');
+      await setDoc(doc(db, "reports", id), stripUndefined(report));
+      toast.success("Report submitted to administrators");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not submit report.'));
+      toast.error(formatReadableError(err, "Could not submit report."));
       return false;
     }
   };
 
   const moderateReport = async (
     reportId: string,
-    status: UserReport['status'],
-    adminNote?: string
+    status: UserReport["status"],
+    adminNote?: string,
   ) => {
     try {
       await updateDoc(
-        doc(db, 'reports', reportId),
-        stripUndefined({ status, adminNote, updatedAt: new Date().toISOString() })
+        doc(db, "reports", reportId),
+        stripUndefined({
+          status,
+          adminNote,
+          updatedAt: new Date().toISOString(),
+        }),
       );
       await logActivity({
-        type: 'admin_action',
+        type: "admin_action",
         label: `Report ${reportId} updated to ${status}`,
         relatedEntityId: reportId,
-        visibility: 'private',
+        visibility: "private",
         validContribution: false,
       });
-      toast.success(`Report marked ${status.replace(/_/g, ' ')}`);
+      toast.success(`Report marked ${status.replace(/_/g, " ")}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update report.'));
+      toast.error(formatReadableError(err, "Could not update report."));
     }
   };
 
-  const blockUser = async (targetId: string, targetName?: string): Promise<boolean> => {
+  const blockUser = async (
+    targetId: string,
+    targetName?: string,
+  ): Promise<boolean> => {
     if (!currentUser || targetId === currentUser.uid) return false;
     const id = `blk_${currentUser.uid}_${targetId}`;
     try {
-      await setDoc(doc(db, 'blockedUsers', id), {
+      await setDoc(doc(db, "blockedUsers", id), {
         id,
         blockerId: currentUser.uid,
         blockedId: targetId,
         blockedName: targetName || targetId,
         createdAt: new Date().toISOString(),
       });
-      toast.success('User blocked — messaging disabled between your accounts');
+      toast.success("User blocked — messaging disabled between your accounts");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not block user.'));
+      toast.error(formatReadableError(err, "Could not block user."));
       return false;
     }
   };
@@ -2943,10 +3524,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (!currentUser) return;
     const id = `blk_${currentUser.uid}_${targetId}`;
     try {
-      await deleteDoc(doc(db, 'blockedUsers', id));
-      toast.success('User unblocked');
+      await deleteDoc(doc(db, "blockedUsers", id));
+      toast.success("User unblocked");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not unblock user.'));
+      toast.error(formatReadableError(err, "Could not unblock user."));
     }
   };
 
@@ -2957,20 +3538,29 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     note: string;
     file?: File | null;
   }): Promise<boolean> => {
-    if (!currentUser || currentUser.role === 'admin') return false;
+    if (!currentUser || currentUser.role === "admin") return false;
     let documentUrl: string | undefined;
     let documentName: string | undefined;
     if (params.file) {
       try {
-        const up = await uploadStorageFile(`verifications/${currentUser.uid}`, params.file, 10 * 1024 * 1024);
+        const up = await uploadStorageFile(
+          `verifications/${currentUser.uid}`,
+          params.file,
+          10 * 1024 * 1024,
+        );
         documentUrl = up.url;
         documentName = up.name;
       } catch (err) {
-        toast.error(formatReadableError(err, 'Verification upload failed. Confirm Firebase Storage is enabled.'));
+        toast.error(
+          formatReadableError(
+            err,
+            "Verification upload failed. Confirm Firebase Storage is enabled.",
+          ),
+        );
         return false;
       }
     }
-    const id = safeId('vreq');
+    const id = safeId("vreq");
     const now = new Date().toISOString();
     const req: VerificationRequest = {
       id,
@@ -2981,24 +3571,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       documentUrl,
       documentName,
       note: params.note.trim(),
-      status: 'pending',
+      status: "pending",
       createdAt: now,
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'verificationRequests', id), stripUndefined(req));
-      toast.success('Verification request submitted for admin review');
+      await setDoc(doc(db, "verificationRequests", id), stripUndefined(req));
+      toast.success("Verification request submitted for admin review");
       return true;
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not submit verification request.'));
+      toast.error(
+        formatReadableError(err, "Could not submit verification request."),
+      );
       return false;
     }
   };
 
   const reviewVerificationRequest = async (
     requestId: string,
-    decision: 'approved' | 'rejected',
-    adminNote?: string
+    decision: "approved" | "rejected",
+    adminNote?: string,
   ) => {
     const req = verificationRequests.find((r) => r.id === requestId);
     if (!req) return;
@@ -3006,37 +3598,48 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       const batch = writeBatch(db);
       batch.update(
-        doc(db, 'verificationRequests', requestId),
-        stripUndefined({ status: decision, adminNote, updatedAt: now })
+        doc(db, "verificationRequests", requestId),
+        stripUndefined({ status: decision, adminNote, updatedAt: now }),
       );
-      if (decision === 'approved') {
-        batch.update(doc(db, 'users', req.userId), { verified: true, updatedAt: now });
+      if (decision === "approved") {
+        batch.update(doc(db, "users", req.userId), {
+          verified: true,
+          updatedAt: now,
+        });
         batch.update(
-          doc(db, req.role === 'student' ? 'studentProfiles' : 'businessProfiles', req.userId),
-          { verified: true, updatedAt: now }
+          doc(
+            db,
+            req.role === "student" ? "studentProfiles" : "businessProfiles",
+            req.userId,
+          ),
+          { verified: true, updatedAt: now },
         );
       }
       await batch.commit();
       await createNotificationDoc(
         req.userId,
-        decision === 'approved' ? 'Account Verified' : 'Verification Needs Attention',
+        decision === "approved"
+          ? "Account Verified"
+          : "Verification Needs Attention",
         adminNote?.trim() ||
-          (decision === 'approved'
-            ? 'Your WAYPOINT account verification has been approved.'
-            : 'Your verification submission could not be approved. Please re-upload a clear document.'),
-        'verification',
-        'settings'
+          (decision === "approved"
+            ? "Your WAYPOINT account verification has been approved."
+            : "Your verification submission could not be approved. Please re-upload a clear document."),
+        "verification",
+        "settings",
       );
       await logActivity({
-        type: 'admin_action',
+        type: "admin_action",
         label: `Verification request for ${req.userName} ${decision}`,
         relatedEntityId: requestId,
-        visibility: 'private',
+        visibility: "private",
         validContribution: false,
       });
       toast.success(`Verification ${decision}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not process verification request.'));
+      toast.error(
+        formatReadableError(err, "Could not process verification request."),
+      );
     }
   };
 
@@ -3044,47 +3647,56 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const generateVerificationId = (): string => {
     const year = new Date().getFullYear();
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
     const rand = new Uint8Array(6);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
       crypto.getRandomValues(rand);
       for (let i = 0; i < 6; i++) code += chars[rand[i] % chars.length];
     } else {
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      for (let i = 0; i < 6; i++)
+        code += chars[Math.floor(Math.random() * chars.length)];
     }
     return `WP-CERT-${year}-${code}`;
   };
 
-  const verifyCertificateById = useCallback(async (certId: string): Promise<CertificateRecord | null> => {
-    const cleaned = certId.trim().toUpperCase();
-    if (!cleaned || !/^[A-Z0-9_-]{6,64}$/.test(cleaned)) return null;
-    try {
-      const snap = await getDoc(doc(db, 'certificates', cleaned));
-      if (!snap.exists()) return null;
-      return { ...(snap.data() as CertificateRecord), id: snap.id };
-    } catch {
-      return null;
-    }
-  }, []);
+  const verifyCertificateById = useCallback(
+    async (certId: string): Promise<CertificateRecord | null> => {
+      const cleaned = certId.trim().toUpperCase();
+      if (!cleaned || !/^[A-Z0-9_-]{6,64}$/.test(cleaned)) return null;
+      try {
+        const snap = await getDoc(doc(db, "certificates", cleaned));
+        if (!snap.exists()) return null;
+        return { ...(snap.data() as CertificateRecord), id: snap.id };
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
 
   const recordSkillAssessment = async (params: {
     skill: string;
     category?: string;
     difficulty?: SkillDifficulty;
-    assessmentType?: 'mcq' | 'coding';
+    assessmentType?: "mcq" | "coding";
     correctCount: number;
     totalQuestions: number;
     durationSeconds: number;
-  }): Promise<{ attempt: SkillAssessmentAttempt; certificate: CertificateRecord | null } | null> => {
-    if (!currentUser || currentUser.role !== 'student') return null;
-    const score = Math.round((params.correctCount / Math.max(1, params.totalQuestions)) * 100);
+  }): Promise<{
+    attempt: SkillAssessmentAttempt;
+    certificate: CertificateRecord | null;
+  } | null> => {
+    if (!currentUser || currentUser.role !== "student") return null;
+    const score = Math.round(
+      (params.correctCount / Math.max(1, params.totalQuestions)) * 100,
+    );
     const passed = score >= 75;
-    const id = safeId('ska');
+    const id = safeId("ska");
     const now = new Date().toISOString();
-    const difficulty: SkillDifficulty = params.difficulty || 'Intermediate';
-    const assessmentType = params.assessmentType || 'mcq';
-    const category = params.category || 'Technical';
+    const difficulty: SkillDifficulty = params.difficulty || "Intermediate";
+    const assessmentType = params.assessmentType || "mcq";
+    const category = params.category || "Technical";
     const attempt: SkillAssessmentAttempt = {
       id,
       userId: currentUser.uid,
@@ -3098,28 +3710,35 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
 
     try {
-      await setDoc(doc(db, 'skillAssessments', id), stripUndefined(attempt));
+      await setDoc(doc(db, "skillAssessments", id), stripUndefined(attempt));
       let certificate: CertificateRecord | null = null;
       if (passed) {
         const stu = students.find((s) => s.userId === currentUser.uid);
         const existingVerified = stu?.verifiedSkills || [];
         const existingSkills = stu?.skills || [];
-        const nextVerified = Array.from(new Set([...existingVerified, params.skill]));
-        const nextSkills = Array.from(new Set([...existingSkills, params.skill]));
-        if (!existingVerified.includes(params.skill) || !existingSkills.includes(params.skill)) {
-          await updateDoc(doc(db, 'studentProfiles', currentUser.uid), {
+        const nextVerified = Array.from(
+          new Set([...existingVerified, params.skill]),
+        );
+        const nextSkills = Array.from(
+          new Set([...existingSkills, params.skill]),
+        );
+        if (
+          !existingVerified.includes(params.skill) ||
+          !existingSkills.includes(params.skill)
+        ) {
+          await updateDoc(doc(db, "studentProfiles", currentUser.uid), {
             verifiedSkills: nextVerified,
             skills: nextSkills,
             updatedAt: now,
           });
         }
-        const badgeId = `ach_${currentUser.uid}_${params.skill.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
-        await setDoc(doc(db, 'achievements', badgeId), {
+        const badgeId = `ach_${currentUser.uid}_${params.skill.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+        await setDoc(doc(db, "achievements", badgeId), {
           id: badgeId,
           userId: currentUser.uid,
           badgeKey: `verified_${params.skill.toLowerCase()}`,
           title: `Verified ${params.skill}`,
-          description: `Scored ${score}% (${difficulty}) on the WAYPOINT ${params.skill} ${assessmentType === 'coding' ? 'coding' : 'skill'} assessment.`,
+          description: `Scored ${score}% (${difficulty}) on the WAYPOINT ${params.skill} ${assessmentType === "coding" ? "coding" : "skill"} assessment.`,
           earnedAt: now,
         });
         const verificationId = generateVerificationId();
@@ -3127,7 +3746,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           id: verificationId,
           verificationId,
           userId: currentUser.uid,
-          studentName: stu?.fullName || currentUser.displayName || 'WAYPOINT Student',
+          studentName:
+            stu?.fullName || currentUser.displayName || "WAYPOINT Student",
           skill: params.skill,
           category,
           difficulty,
@@ -3136,20 +3756,27 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           assessmentAttemptId: id,
           issuedAt: now,
         };
-        await setDoc(doc(db, 'certificates', verificationId), certificate);
+        await setDoc(doc(db, "certificates", verificationId), certificate);
         await logActivity({
-          type: 'assessment_passed',
-          label: `Passed ${params.skill} ${assessmentType === 'coding' ? 'coding' : 'skill'} verification (${score}%)`,
+          type: "assessment_passed",
+          label: `Passed ${params.skill} ${assessmentType === "coding" ? "coding" : "skill"} verification (${score}%)`,
           relatedEntityId: id,
-          visibility: stu?.visibility?.heatmapPublic === false ? 'private' : 'public',
+          visibility:
+            stu?.visibility?.heatmapPublic === false ? "private" : "public",
         });
-        toast.success(`Verified ${params.skill} badge & certificate issued (${verificationId})!`);
+        toast.success(
+          `Verified ${params.skill} badge & certificate issued (${verificationId})!`,
+        );
       } else {
-        toast.info(`Score: ${score}%. Reach 75% to earn the verified badge and certificate.`);
+        toast.info(
+          `Score: ${score}%. Reach 75% to earn the verified badge and certificate.`,
+        );
       }
       return { attempt, certificate };
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not record assessment attempt.'));
+      toast.error(
+        formatReadableError(err, "Could not record assessment attempt."),
+      );
       return null;
     }
   };
@@ -3164,11 +3791,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     certificate: CertificateRecord | null;
     alreadyCertified: boolean;
   } | null> => {
-    if (!currentUser || currentUser.role !== 'student') return null;
+    if (!currentUser || currentUser.role !== "student") return null;
     const g = params.gradeResult;
-    const id = safeId('exa');
+    const id = safeId("exa");
     const now = new Date().toISOString();
-    const lockId = `${currentUser.uid}_${g.examId.replace(/[^a-zA-Z0-9_-]/g, '_')}_${g.difficulty.toLowerCase()}`;
+    const lockId = `${currentUser.uid}_${g.examId.replace(/[^a-zA-Z0-9_-]/g, "_")}_${g.difficulty.toLowerCase()}`;
 
     try {
       let existingCert: CertificateRecord | null = null;
@@ -3179,22 +3806,28 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const localCert = certificates.find(
           (c) =>
             c.userId === currentUser.uid &&
-            (c.examId === g.examId || c.skill.toLowerCase() === g.skill.toLowerCase()) &&
-            c.difficulty === g.difficulty
+            (c.examId === g.examId ||
+              c.skill.toLowerCase() === g.skill.toLowerCase()) &&
+            c.difficulty === g.difficulty,
         );
         if (localCert) {
           existingCert = localCert;
           alreadyCertified = true;
         } else {
           try {
-            const lockSnap = await getDoc(doc(db, 'certificateLocks', lockId));
+            const lockSnap = await getDoc(doc(db, "certificateLocks", lockId));
             if (lockSnap.exists()) {
               alreadyCertified = true;
-              const lockedCertId = String(lockSnap.data()?.certificateId || '');
+              const lockedCertId = String(lockSnap.data()?.certificateId || "");
               if (lockedCertId) {
-                const certSnap = await getDoc(doc(db, 'certificates', lockedCertId));
+                const certSnap = await getDoc(
+                  doc(db, "certificates", lockedCertId),
+                );
                 if (certSnap.exists()) {
-                  existingCert = { ...(certSnap.data() as CertificateRecord), id: certSnap.id };
+                  existingCert = {
+                    ...(certSnap.data() as CertificateRecord),
+                    id: certSnap.id,
+                  };
                 }
               }
             }
@@ -3204,7 +3837,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const verificationId = g.passed && !alreadyCertified ? generateVerificationId() : existingCert?.verificationId;
+      const verificationId =
+        g.passed && !alreadyCertified
+          ? generateVerificationId()
+          : existingCert?.verificationId;
 
       const attempt: SkillAssessmentAttempt = {
         id,
@@ -3221,7 +3857,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         passed: g.passed,
         durationSeconds: Math.max(0, Math.round(g.durationSeconds)),
         tabSwitchCount: Math.max(0, Math.round(params.tabSwitchCount)),
-        gradingMode: 'server-verified',
+        gradingMode: "server-verified",
         ...(verificationId ? { certificateId: verificationId } : {}),
         breakdown: {
           mcqCorrect: g.breakdown.mcqCorrect,
@@ -3235,22 +3871,30 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         createdAt: now,
       };
 
-      await setDoc(doc(db, 'skillAssessments', id), stripUndefined(attempt));
+      await setDoc(doc(db, "skillAssessments", id), stripUndefined(attempt));
 
       if (g.passed) {
         const stu = students.find((s) => s.userId === currentUser.uid);
         const skillsToAdd = Array.from(
-          new Set([g.skill, ...(params.verifiedSkills || [])].map((s) => s.trim()).filter(Boolean))
+          new Set(
+            [g.skill, ...(params.verifiedSkills || [])]
+              .map((s) => s.trim())
+              .filter(Boolean),
+          ),
         ).slice(0, 12);
         const existingVerified = stu?.verifiedSkills || [];
         const existingSkills = stu?.skills || [];
-        const nextVerified = Array.from(new Set([...existingVerified, ...skillsToAdd])).slice(0, 40);
-        const nextSkills = Array.from(new Set([...existingSkills, ...skillsToAdd])).slice(0, 40);
+        const nextVerified = Array.from(
+          new Set([...existingVerified, ...skillsToAdd]),
+        ).slice(0, 40);
+        const nextSkills = Array.from(
+          new Set([...existingSkills, ...skillsToAdd]),
+        ).slice(0, 40);
         if (
           nextVerified.length !== existingVerified.length ||
           nextSkills.length !== existingSkills.length
         ) {
-          await updateDoc(doc(db, 'studentProfiles', currentUser.uid), {
+          await updateDoc(doc(db, "studentProfiles", currentUser.uid), {
             verifiedSkills: nextVerified,
             skills: nextSkills,
             updatedAt: now,
@@ -3262,26 +3906,30 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             id: verificationId,
             verificationId,
             userId: currentUser.uid,
-            studentName: stu?.fullName || currentUser.displayName || 'WAYPOINT Student',
+            studentName:
+              stu?.fullName || currentUser.displayName || "WAYPOINT Student",
             skill: g.skill,
             examId: g.examId,
             certificationTitle: params.certificationTitle,
             verifiedSkills: skillsToAdd,
             badgeTier: g.tier,
-            issuer: 'WAYPOINT',
+            issuer: "WAYPOINT",
             category: g.category,
             difficulty: g.difficulty,
             score: g.score,
             correctCount: g.correctCount,
             totalQuestions: g.totalQuestions,
-            assessmentType: 'exam',
+            assessmentType: "exam",
             assessmentAttemptId: id,
             verificationSignature: g.verificationSignature,
             issuedAt: now,
           };
 
-          await setDoc(doc(db, 'certificates', verificationId), stripUndefined(issuedCert));
-          await setDoc(doc(db, 'certificateLocks', lockId), {
+          await setDoc(
+            doc(db, "certificates", verificationId),
+            stripUndefined(issuedCert),
+          );
+          await setDoc(doc(db, "certificateLocks", lockId), {
             userId: currentUser.uid,
             examId: g.examId,
             difficulty: g.difficulty,
@@ -3289,11 +3937,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             createdAt: now,
           });
 
-          const badgeId = `ach_${currentUser.uid}_${g.examId.replace(/[^a-z0-9]+/gi, '_')}_${g.difficulty.toLowerCase()}`;
+          const badgeId = `ach_${currentUser.uid}_${g.examId.replace(/[^a-z0-9]+/gi, "_")}_${g.difficulty.toLowerCase()}`;
           try {
-            const achSnap = await getDoc(doc(db, 'achievements', badgeId));
+            const achSnap = await getDoc(doc(db, "achievements", badgeId));
             if (!achSnap.exists()) {
-              await setDoc(doc(db, 'achievements', badgeId), {
+              await setDoc(doc(db, "achievements", badgeId), {
                 id: badgeId,
                 userId: currentUser.uid,
                 badgeKey: `exam_${g.examId}_${g.difficulty.toLowerCase()}`,
@@ -3307,111 +3955,149 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           }
 
           await logActivity({
-            type: 'assessment_passed',
+            type: "assessment_passed",
             label: `Earned ${g.skill} ${g.tier} Credential (${g.correctCount}/${g.totalQuestions}, ${g.score}%)`,
             relatedEntityId: id,
-            visibility: stu?.visibility?.heatmapPublic === false ? 'private' : 'public',
+            visibility:
+              stu?.visibility?.heatmapPublic === false ? "private" : "public",
           });
-          toast.success(`Congratulations! ${g.skill} ${g.tier} badge & certificate issued (${verificationId}).`);
+          toast.success(
+            `Congratulations! ${g.skill} ${g.tier} badge & certificate issued (${verificationId}).`,
+          );
         } else {
-          toast.info(`Passed again (${g.correctCount}/${g.totalQuestions}). Existing credential preserved.`);
+          toast.info(
+            `Passed again (${g.correctCount}/${g.totalQuestions}). Existing credential preserved.`,
+          );
         }
       } else {
-        toast.info(`Score: ${g.correctCount}/${g.totalQuestions} (${g.score}%). Need ${g.passRequired} correct to pass.`);
+        toast.info(
+          `Score: ${g.correctCount}/${g.totalQuestions} (${g.score}%). Need ${g.passRequired} correct to pass.`,
+        );
       }
 
-      return { attempt, certificate: issuedCert || existingCert, alreadyCertified };
+      return {
+        attempt,
+        certificate: issuedCert || existingCert,
+        alreadyCertified,
+      };
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not record exam attempt.'));
+      toast.error(formatReadableError(err, "Could not record exam attempt."));
       return null;
     }
   };
 
   // --- ADMIN MODERATION ---
 
-  const setStudentVerification = async (studentId: string, verified: boolean) => {
+  const setStudentVerification = async (
+    studentId: string,
+    verified: boolean,
+  ) => {
     const now = new Date().toISOString();
     try {
       const batch = writeBatch(db);
-      batch.update(doc(db, 'studentProfiles', studentId), { verified, updatedAt: now });
-      batch.update(doc(db, 'users', studentId), { verified, updatedAt: now });
+      batch.update(doc(db, "studentProfiles", studentId), {
+        verified,
+        updatedAt: now,
+      });
+      batch.update(doc(db, "users", studentId), { verified, updatedAt: now });
       await batch.commit();
-      toast.success(verified ? 'Student verified' : 'Verification removed');
+      toast.success(verified ? "Student verified" : "Verification removed");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update verification.'));
+      toast.error(formatReadableError(err, "Could not update verification."));
     }
   };
 
-  const setBusinessVerification = async (businessId: string, verified: boolean) => {
+  const setBusinessVerification = async (
+    businessId: string,
+    verified: boolean,
+  ) => {
     const now = new Date().toISOString();
     try {
       const batch = writeBatch(db);
-      batch.update(doc(db, 'businessProfiles', businessId), { verified, updatedAt: now });
-      batch.update(doc(db, 'users', businessId), { verified, updatedAt: now });
+      batch.update(doc(db, "businessProfiles", businessId), {
+        verified,
+        updatedAt: now,
+      });
+      batch.update(doc(db, "users", businessId), { verified, updatedAt: now });
       await batch.commit();
-      toast.success(verified ? 'Business verified' : 'Verification removed');
+      toast.success(verified ? "Business verified" : "Verification removed");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update verification.'));
+      toast.error(formatReadableError(err, "Could not update verification."));
     }
   };
 
   const setAccountSuspension = async (
-    role: 'student' | 'business',
+    role: "student" | "business",
     targetId: string,
-    suspended: boolean
+    suspended: boolean,
   ) => {
-    const status = suspended ? 'suspended' : 'active';
+    const status = suspended ? "suspended" : "active";
     const now = new Date().toISOString();
     try {
       const batch = writeBatch(db);
       batch.update(
-        doc(db, role === 'student' ? 'studentProfiles' : 'businessProfiles', targetId),
-        { status, updatedAt: now }
+        doc(
+          db,
+          role === "student" ? "studentProfiles" : "businessProfiles",
+          targetId,
+        ),
+        { status, updatedAt: now },
       );
-      batch.update(doc(db, 'users', targetId), { status, updatedAt: now });
+      batch.update(doc(db, "users", targetId), { status, updatedAt: now });
       await batch.commit();
       await logActivity({
-        type: 'admin_action',
-        label: `${suspended ? 'Suspended' : 'Restored'} ${role} account ${targetId}`,
+        type: "admin_action",
+        label: `${suspended ? "Suspended" : "Restored"} ${role} account ${targetId}`,
         relatedEntityId: targetId,
-        visibility: 'private',
+        visibility: "private",
         validContribution: false,
       });
-      toast.success(suspended ? 'Account suspended' : 'Account restored');
+      toast.success(suspended ? "Account suspended" : "Account restored");
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update account status.'));
+      toast.error(formatReadableError(err, "Could not update account status."));
     }
   };
 
-  const moderatePayment = async (paymentId: string, status: PaymentRecord['status']) => {
+  const moderatePayment = async (
+    paymentId: string,
+    status: PaymentRecord["status"],
+  ) => {
     const now = new Date().toISOString();
     try {
-      await updateDoc(doc(db, 'transactions', paymentId), { status, updatedAt: now });
+      await updateDoc(doc(db, "transactions", paymentId), {
+        status,
+        updatedAt: now,
+      });
       const matchingInv = invoices.find((i) => i.transactionId === paymentId);
       if (matchingInv) {
-        const invStatus =
-          status === 'failed' ? 'pending' : status;
-        await updateDoc(doc(db, 'invoices', matchingInv.id), { status: invStatus }).catch(() => {});
+        const invStatus = status === "failed" ? "pending" : status;
+        await updateDoc(doc(db, "invoices", matchingInv.id), {
+          status: invStatus,
+        }).catch(() => {});
       }
       await logActivity({
-        type: 'admin_action',
+        type: "admin_action",
         label: `Transaction ${paymentId} updated to ${status}`,
         relatedEntityId: paymentId,
-        visibility: 'private',
+        visibility: "private",
         validContribution: false,
       });
-      toast.success(`Payment status set to ${status.replace(/_/g, ' ')}`);
+      toast.success(`Payment status set to ${status.replace(/_/g, " ")}`);
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update payment status.'));
+      toast.error(formatReadableError(err, "Could not update payment status."));
     }
   };
 
   const moderateReview = async (reviewId: string, hidden: boolean) => {
     try {
-      await updateDoc(doc(db, 'reviews', reviewId), { hidden });
-      toast.success(hidden ? 'Review hidden from public view' : 'Review restored');
+      await updateDoc(doc(db, "reviews", reviewId), { hidden });
+      toast.success(
+        hidden ? "Review hidden from public view" : "Review restored",
+      );
     } catch (err) {
-      toast.error(formatReadableError(err, 'Could not update review visibility.'));
+      toast.error(
+        formatReadableError(err, "Could not update review visibility."),
+      );
     }
   };
 
@@ -3419,7 +4105,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const markNotificationRead = async (notifId: string) => {
     try {
-      await updateDoc(doc(db, 'notifications', notifId), { read: true });
+      await updateDoc(doc(db, "notifications", notifId), { read: true });
     } catch {
       // ignore
     }
@@ -3427,11 +4113,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const markAllNotificationsRead = async () => {
     if (!currentUser) return;
-    const unread = notifications.filter((n) => n.userId === currentUser.uid && !n.read);
+    const unread = notifications.filter(
+      (n) => n.userId === currentUser.uid && !n.read,
+    );
     if (unread.length === 0) return;
     try {
       const batch = writeBatch(db);
-      unread.slice(0, 40).forEach((n) => batch.update(doc(db, 'notifications', n.id), { read: true }));
+      unread
+        .slice(0, 40)
+        .forEach((n) =>
+          batch.update(doc(db, "notifications", n.id), { read: true }),
+        );
       await batch.commit();
     } catch {
       // ignore
@@ -3575,7 +4267,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       subscribeConversationMessages,
       sendEmailIfConfigured,
       verifyCertificateById,
-    ]
+    ],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
@@ -3583,6 +4275,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
 export function useWaypoint(): DataContextValue {
   const ctx = useContext(DataContext);
-  if (!ctx) throw new Error('useWaypoint must be used inside DataProvider');
+  if (!ctx) throw new Error("useWaypoint must be used inside DataProvider");
   return ctx;
 }
