@@ -1,4 +1,4 @@
-import { EXAM_DIFFICULTY_CONFIG, getExamById } from './examCatalog';
+import { EXAM_DIFFICULTY_CONFIG, getExamById } from './examCatalog.ts';
 import type {
   CodingLanguage,
   ExamCategory,
@@ -175,7 +175,7 @@ const PROGRAMMING_BANK: RawMcqTemplate[] = [
     type: 'debug',
     minLevel: 2,
     prompt: 'Two goroutines/threads acquire Lock A then Lock B in opposite orders. What concurrency hazard occurs?',
-    options: ['Starvation only', 'Deadlock — both wait forever for the lock held by the other', 'Buffer overflow', 'Cache coherence boost'],
+    options: ['Starvation only', 'Deadlock â€” both wait forever for the lock held by the other', 'Buffer overflow', 'Cache coherence boost'],
     correctIndex: 1,
   },
   {
@@ -520,7 +520,7 @@ const DATABASE_BANK: RawMcqTemplate[] = [
     prompt: 'Which database access model minimizes blast radius if an application service credential is compromised?',
     options: [
       'Connecting as database `root`/`superuser`',
-      'Principle of least privilege — dedicated role with only required table/operation grants',
+      'Principle of least privilege â€” dedicated role with only required table/operation grants',
       'Granting public anonymous write access',
       'Disabling TLS between app and DB',
     ],
@@ -938,7 +938,7 @@ const SQL_TEMPLATES: RawSqlTemplate[] = [
   {
     id: 'sql-parameterized-safe',
     minLevel: 2,
-    prompt: 'Write a safe parameterized SQL query (using `$1` or `?` placeholder — no string concatenation) fetching `id, email` from `users` matching a given email.',
+    prompt: 'Write a safe parameterized SQL query (using `$1` or `?` placeholder â€” no string concatenation) fetching `id, email` from `users` matching a given email.',
     schemaHint: 'users(id, email, role, created_at)',
     starterCode: 'SELECT id, email FROM users WHERE email = ;',
     requiredPatterns: ['select', 'from', 'users', 'where', 'email', '='],
@@ -1000,7 +1000,7 @@ function buildContextualQuestion(
   // Add realistic exam-specific framing once base bank loops so every question is distinct & relevant
   const needsPrefix = index >= eligible.length;
   const prompt = needsPrefix
-    ? `[${exam.name} · ${dim}] ${template.prompt}`
+    ? `[${exam.name} Â· ${dim}] ${template.prompt}`
     : template.prompt;
 
   return {
@@ -1044,7 +1044,7 @@ export function generateExamPaper(
           id: `${exam.id}_${difficulty.toLowerCase()}_sql_${i + 1}`,
           type: 'sql',
           difficulty,
-          prompt: `[SQL Exercise · ${exam.name}] ${sq.prompt}`,
+          prompt: `[SQL Exercise Â· ${exam.name}] ${sq.prompt}`,
           language: 'sql',
           schemaHint: sq.schemaHint,
           starterCode: sq.starterCode,
@@ -1067,7 +1067,7 @@ export function generateExamPaper(
           id: `${exam.id}_${difficulty.toLowerCase()}_code_${i + 1}`,
           type: 'coding',
           difficulty,
-          prompt: `[Code Writing · ${exam.name}] ${cq.title}: ${cq.prompt}`,
+          prompt: `[Code Writing Â· ${exam.name}] ${cq.title}: ${cq.prompt}`,
           language: lang,
           functionName: cq.functionName,
           starterCode: cq.starterJs,
