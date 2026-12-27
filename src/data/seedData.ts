@@ -120,19 +120,13 @@ export const COUNTRY_CODES = [
   { code: '+971', label: 'UAE (+971)' },
 ];
 
-<<<<<<< HEAD
 import type { CodingChallenge, SkillDifficulty } from '../types/waypoint';
 
-=======
->>>>>>> origin/main
 export interface SkillQuestion {
   id: string;
   prompt: string;
   code?: string;
-<<<<<<< HEAD
   difficulty?: SkillDifficulty;
-=======
->>>>>>> origin/main
   options: string[];
   correctIndex: number;
 }
@@ -146,30 +140,18 @@ export interface SkillAssessmentBank {
   questions: SkillQuestion[];
 }
 
-<<<<<<< HEAD
 // Real assessment question banks — badges & certificates are granted strictly on passing (>= 75%).
-=======
-// Real assessment question banks — badges are granted strictly on passing (>= 75%).
->>>>>>> origin/main
 export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
   {
     skill: 'React',
     category: 'Development',
     passPercent: 75,
-<<<<<<< HEAD
     durationMinutes: 10,
     description: 'Hooks, reconciliation, state updates, memoization, routing, and React 19 patterns.',
     questions: [
       {
         id: 'rc-1',
         difficulty: 'Beginner',
-=======
-    durationMinutes: 6,
-    description: 'Hooks, rendering lifecycle, state updates, keys, and performance optimization.',
-    questions: [
-      {
-        id: 'rc-1',
->>>>>>> origin/main
         prompt: 'Why should React list items have a stable, unique `key` prop instead of using array index when reordering?',
         options: [
           'It allows React to preserve component identity and avoid incorrect DOM/state reuse during reconciliation',
@@ -181,10 +163,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'rc-2',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'What happens if you call `useEffect(() => { setCount(count + 1); })` with no dependency array?',
         options: [
           'It runs only once on mount',
@@ -196,10 +175,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'rc-3',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'When is `useMemo` genuinely helpful?',
         options: [
           'On every primitive string assignment',
@@ -211,10 +187,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'rc-4',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'In `useEffect`, what should a cleanup function do when subscribing to a Firestore `onSnapshot` listener?',
         options: [
           'Clear `localStorage`',
@@ -224,7 +197,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 1,
       },
-<<<<<<< HEAD
       {
         id: 'rc-5',
         difficulty: 'Beginner',
@@ -280,28 +252,18 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 0,
       },
-=======
->>>>>>> origin/main
     ],
   },
   {
     skill: 'JavaScript',
     category: 'Development',
     passPercent: 75,
-<<<<<<< HEAD
     durationMinutes: 10,
     description: 'Async/await, closures, immutability, prototypes, array methods, and event loop mastery.',
     questions: [
       {
         id: 'js-1',
         difficulty: 'Beginner',
-=======
-    durationMinutes: 6,
-    description: 'Async/await, closures, immutability, array methods, and event loop fundamentals.',
-    questions: [
-      {
-        id: 'js-1',
->>>>>>> origin/main
         prompt: 'What does `Promise.all([p1, p2])` do if `p2` rejects?',
         options: [
           'Waits forever and hangs',
@@ -313,27 +275,14 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'js-2',
-<<<<<<< HEAD
         difficulty: 'Beginner',
         prompt: 'Which expression creates a shallow copy of array `items` without mutating the original?',
         options: ['items.sort()', 'items.splice(0)', '[...items]', 'items.reverse()'],
-=======
-        prompt: 'Which expression creates a shallow copy of array `items` without mutating the original?',
-        options: [
-          'items.sort()',
-          'items.splice(0)',
-          '[...items]',
-          'items.reverse()',
-        ],
->>>>>>> origin/main
         correctIndex: 2,
       },
       {
         id: 'js-3',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'What is a closure in JavaScript?',
         options: [
           'A function bundled together with references to its lexical surrounding scope',
@@ -345,7 +294,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'js-4',
-<<<<<<< HEAD
         difficulty: 'Beginner',
         prompt: 'What is the output of `Boolean([])` and `Boolean("")`?',
         options: ['false, false', 'true, false', 'false, true', 'true, true'],
@@ -498,14 +446,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
           'A type containing every property of `Project` except `id` and `createdAt`',
           'A readonly array of projects',
           'A union of strings',
-=======
-        prompt: 'What is the output of `Boolean([])` and `Boolean("")`?',
-        options: [
-          'false, false',
-          'true, false',
-          'false, true',
-          'true, true',
->>>>>>> origin/main
         ],
         correctIndex: 1,
       },
@@ -515,30 +455,19 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
     skill: 'Python',
     category: 'Data',
     passPercent: 75,
-<<<<<<< HEAD
     durationMinutes: 10,
     description: 'Data structures, comprehensions, mutability, generators, exceptions, and complexity.',
     questions: [
       {
         id: 'py-1',
         difficulty: 'Beginner',
-=======
-    durationMinutes: 6,
-    description: 'Data structures, comprehensions, mutability, exception handling, and complexity.',
-    questions: [
-      {
-        id: 'py-1',
->>>>>>> origin/main
         prompt: 'Which Python data structure gives O(1) average lookup by key?',
         options: ['list', 'tuple', 'dict', 'deque'],
         correctIndex: 2,
       },
       {
         id: 'py-2',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'Why is `def append_item(x, bucket=[]):` considered a bug-prone anti-pattern?',
         options: [
           'Lists cannot be passed as default values in Python 3',
@@ -550,10 +479,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'py-3',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'Which list comprehension returns squares of even numbers from `nums`?',
         options: [
           '[n * n for n in nums if n % 2 == 0]',
@@ -565,10 +491,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'py-4',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'What is the recommended way to safely open and close a file in Python?',
         options: [
           'f = open(path) and rely on garbage collection',
@@ -578,7 +501,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 1,
       },
-<<<<<<< HEAD
       {
         id: 'py-5',
         difficulty: 'Intermediate',
@@ -622,38 +544,25 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 0,
       },
-=======
->>>>>>> origin/main
     ],
   },
   {
     skill: 'UI/UX Design',
     category: 'Design',
     passPercent: 75,
-<<<<<<< HEAD
     durationMinutes: 8,
     description: 'Accessibility contrast, visual hierarchy, mobile ergonomics, and usability heuristics.',
     questions: [
       {
         id: 'ux-1',
         difficulty: 'Beginner',
-=======
-    durationMinutes: 5,
-    description: 'Accessibility contrast, hierarchy, usability heuristics, and responsive systems.',
-    questions: [
-      {
-        id: 'ux-1',
->>>>>>> origin/main
         prompt: 'What is the minimum WCAG AA contrast ratio recommended for normal body text?',
         options: ['1.8:1', '3.0:1', '4.5:1', '9.0:1'],
         correctIndex: 2,
       },
       {
         id: 'ux-2',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'What does an empty state screen communicate best?',
         options: [
           'Fake sample rows disguised as real data',
@@ -665,20 +574,14 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'ux-3',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'What is the recommended minimum touch target size on mobile interfaces?',
         options: ['16×16px', '24×24px', '44×44px', '88×88px'],
         correctIndex: 2,
       },
       {
         id: 'ux-4',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'Which principle best reduces cognitive load in a complex marketplace form?',
         options: [
           'Progressive disclosure — showing only essential fields per step',
@@ -688,7 +591,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 0,
       },
-<<<<<<< HEAD
       {
         id: 'ux-5',
         difficulty: 'Intermediate',
@@ -737,48 +639,32 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 1,
       },
-=======
->>>>>>> origin/main
     ],
   },
   {
     skill: 'Data Analysis',
     category: 'Data',
     passPercent: 75,
-<<<<<<< HEAD
     durationMinutes: 9,
     description: 'Metrics literacy, SQL aggregations, statistical bias, window functions, and cohorts.',
     questions: [
       {
         id: 'da-1',
         difficulty: 'Beginner',
-=======
-    durationMinutes: 6,
-    description: 'Metrics literacy, SQL aggregations, statistical bias, and cohort interpretation.',
-    questions: [
-      {
-        id: 'da-1',
->>>>>>> origin/main
         prompt: 'When a dataset of project budgets contains extreme outliers, which measure best represents a typical budget?',
         options: ['Arithmetic mean', 'Median', 'Range', 'Maximum'],
         correctIndex: 1,
       },
       {
         id: 'da-2',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'In SQL, which clause filters grouped rows AFTER `GROUP BY` aggregation?',
         options: ['WHERE', 'ORDER BY', 'HAVING', 'DISTINCT'],
         correctIndex: 2,
       },
       {
         id: 'da-3',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'What is survivorship bias in platform analytics?',
         options: [
           'Drawing conclusions only from active/completed users while ignoring those who dropped off',
@@ -790,10 +676,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'da-4',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'Which metric accurately measures hiring conversion rate?',
         options: [
           '(Total logins / Page views) × 100',
@@ -803,7 +686,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 1,
       },
-<<<<<<< HEAD
       {
         id: 'da-5',
         difficulty: 'Intermediate',
@@ -852,38 +734,25 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 0,
       },
-=======
->>>>>>> origin/main
     ],
   },
   {
     skill: 'Marketing',
     category: 'Business',
     passPercent: 75,
-<<<<<<< HEAD
     durationMinutes: 8,
     description: 'Funnel conversion, CAC/LTV fundamentals, copywriting, retention cohorts, and SEO.',
     questions: [
       {
         id: 'mk-1',
         difficulty: 'Beginner',
-=======
-    durationMinutes: 5,
-    description: 'Funnel conversion, CAC/LTV fundamentals, copy clarity, and campaign attribution.',
-    questions: [
-      {
-        id: 'mk-1',
->>>>>>> origin/main
         prompt: 'If a campaign spends ₹10,000 and acquires 20 paying customers, what is the CAC?',
         options: ['₹200', '₹500', '₹2,000', '₹10,000'],
         correctIndex: 1,
       },
       {
         id: 'mk-2',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'What is the purpose of A/B testing a landing page?',
         options: [
           'Shipping untested code directly to all traffic',
@@ -895,10 +764,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'mk-3',
-<<<<<<< HEAD
         difficulty: 'Beginner',
-=======
->>>>>>> origin/main
         prompt: 'Which CTA typically outperforms vague copy like "Submit"?',
         options: [
           'Specific value-driven copy like "Post Your Project"',
@@ -910,10 +776,7 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
       },
       {
         id: 'mk-4',
-<<<<<<< HEAD
         difficulty: 'Intermediate',
-=======
->>>>>>> origin/main
         prompt: 'What does retention cohort analysis track?',
         options: [
           'Total font files downloaded',
@@ -923,7 +786,6 @@ export const SKILL_ASSESSMENTS: SkillAssessmentBank[] = [
         ],
         correctIndex: 1,
       },
-<<<<<<< HEAD
       {
         id: 'mk-5',
         difficulty: 'Intermediate',
@@ -1205,8 +1067,3 @@ export const CODING_CHALLENGES: CodingChallenge[] = [
     },
   },
 ];
-=======
-    ],
-  },
-];
->>>>>>> origin/main

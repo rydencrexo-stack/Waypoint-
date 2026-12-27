@@ -562,12 +562,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             <a href="#projects" className="hover:text-foreground transition-colors">Projects</a>
             <a href="#talent" className="hover:text-foreground transition-colors">Talent</a>
             <a href="#how-it-works" className="hover:text-foreground transition-colors">How It Works</a>
-<<<<<<< HEAD
             <button type="button" onClick={() => onNavigate('verify-certificate')} className="hover:text-foreground transition-colors cursor-pointer">
               Verify Certificate
             </button>
-=======
->>>>>>> origin/main
             <button type="button" onClick={() => onNavigate('login')} className="hover:text-foreground transition-colors cursor-pointer">
               Login
             </button>

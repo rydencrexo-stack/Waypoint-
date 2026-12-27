@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
-<<<<<<< HEAD
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { GoogleGenAI } from '@google/genai';
@@ -80,12 +79,6 @@ const serverJsEvaluator: JsSandboxEvaluator = (code, functionName, testCases) =>
     };
   }
 };
-=======
-import { GoogleGenAI } from '@google/genai';
-
-const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === 'production';
->>>>>>> origin/main
 
 function getServerConfig() {
   return {
@@ -312,7 +305,6 @@ Students: ${JSON.stringify(students.slice(0, 20)).slice(0, 4500)}`;
     }
   });
 
-<<<<<<< HEAD
   // Trusted Exam Session Creation (returns questions WITHOUT answer keys)
   app.post('/api/exams/session', (req: Request, res: Response) => {
     const { examId, difficulty } = req.body as { examId?: string; difficulty?: SkillDifficulty };
@@ -398,8 +390,6 @@ Students: ${JSON.stringify(students.slice(0, 20)).slice(0, 4500)}`;
     });
   });
 
-=======
->>>>>>> origin/main
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
