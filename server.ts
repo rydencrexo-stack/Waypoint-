@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -93,7 +93,7 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-async function startServer() {
+export async function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -407,12 +407,18 @@ Students: ${JSON.stringify(students.slice(0, 20)).slice(0, 4500)}`;
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`WAYPOINT server running on http://0.0.0.0:${PORT}`);
-  });
+  return app;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start WAYPOINT server:', err);
-  process.exit(1);
-});
+// Local development runs the Express + Vite middleware server.
+// Vercel imports createApp() through api/[...path].ts.
+if (process.env.VERCEL !== '1') {
+  createApp().then((app) => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`WAYPOINT server running on http://0.0.0.0:${PORT}`);
+    });
+  }).catch((err) => {
+    console.error('Failed to start WAYPOINT server:', err);
+    process.exit(1);
+  });
+}
