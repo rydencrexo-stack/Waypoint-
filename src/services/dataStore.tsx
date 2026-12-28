@@ -611,28 +611,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
               updatedAt: now,
             });
           } else {
-            // Authenticated in Firebase Auth without a Firestore profile doc yet
-            const now = new Date().toISOString();
-            const fallbackUser: UserAccount = {
-              uid: fbUser.uid,
-              email: fbUser.email || "",
-              displayName: fbUser.displayName || "WAYPOINT User",
-              role: "student",
-              onboardingStatus: "not_started",
-              onboardingStep: 0,
-              verified: false,
-              emailVerified: fbUser.emailVerified,
-              status: "active",
-              avatarUrl: fbUser.photoURL || undefined,
-              notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
-              createdAt: now,
-              updatedAt: now,
-            };
-            await setDoc(
-              doc(db, "users", fbUser.uid),
-              stripUndefined(fallbackUser),
+            // Do not guess the user's role when their Firestore profile is missing.
+            // Registration is responsible for creating the correct role-specific profile.
+            setCurrentUser(null);
+            console.warn(
+              "WAYPOINT: Authenticated user has no Firestore profile yet:",
+              fbUser.uid,
             );
-            setCurrentUser(fallbackUser);
           }
         } catch (err) {
           setDbError(
@@ -928,24 +913,29 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     );
 
     // 6b. Verified Certificates (public, zero PII)
-    unsubs.push(
-      onSnapshot(
-        query(
-          collection(db, "certificates"),
-          where("userId", "==", currentUser.uid),
-          limit(150),
+    // 6b. Verified Certificates (own certificates only)
+    if (uid) {
+      unsubs.push(
+        onSnapshot(
+          query(
+            collection(db, "certificates"),
+            where("userId", "==", uid),
+            limit(150),
+          ),
+          (snap) => {
+            setCertificates(
+              snap.docs.map((d) => ({
+                ...(d.data() as CertificateRecord),
+                id: d.id,
+              })),
+            );
+          },
+          onErr("certificates"),
         ),
-        (snap) => {
-          setCertificates(
-            snap.docs.map((d) => ({
-              ...(d.data() as CertificateRecord),
-              id: d.id,
-            })),
-          );
-        },
-        onErr("certificates"),
-      ),
-    );
+      );
+    } else {
+      setCertificates([]);
+    }
 
     // 7. Activity Logs (GitHub heatmap — public + own + admin)
     unsubs.push(
