@@ -1,8 +1,12 @@
 # WAYPOINT
 
-**A student talent and project marketplace connecting students with businesses.**
+**Discover talent. Build experience. Create opportunities.**
 
-WAYPOINT helps students showcase their skills, discover real-world opportunities, build professional experience, and earn through project work. Businesses can discover emerging talent, publish projects, review applications, and collaborate with students.
+WAYPOINT is a student talent and project marketplace connecting students with businesses. It helps students showcase their skills, discover real-world opportunities, build professional experience, and earn through project work.
+
+Businesses can discover emerging talent, publish projects, review applications, hire students, and collaborate through a unified platform.
+
+---
 
 ## Features
 
@@ -36,7 +40,9 @@ WAYPOINT helps students showcase their skills, discover real-world opportunities
 - Public certificate verification
 - Admin dashboard and moderation
 - Reporting and user safety tools
-- Responsive interface for desktop and mobile
+- Responsive desktop and mobile interface
+
+---
 
 ## Technology Stack
 
@@ -54,13 +60,15 @@ WAYPOINT helps students showcase their skills, discover real-world opportunities
 | Charts | Recharts |
 | Icons | Lucide React |
 
+---
+
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (compatible with the installed Vite version)
+- Node.js compatible with the project's Vite version
 - npm
-- A Firebase project configured for the application
+- A configured Firebase project
 
 ### 1. Clone the repository
 
@@ -91,21 +99,21 @@ RESEND_API_KEY=
 EMAIL_FROM=
 ```
 
-These integrations are optional. Configure only the services you intend to use.
+These integrations are optional. Configure only the services required for your development environment.
 
 **Important:** Never commit `.env` files, API keys, private credentials, or service secrets to GitHub.
 
 ### 4. Configure Firebase
 
-The application uses Firebase Authentication, Cloud Firestore, and Firebase Storage.
+WAYPOINT uses Firebase Authentication, Cloud Firestore, and Firebase Storage.
 
 Before running the platform, ensure that:
 
 - Firebase Authentication providers are enabled.
 - Cloud Firestore is configured.
-- The required Firestore security rules are deployed.
+- Required Firestore security rules are deployed.
 - Firebase Storage is configured if file uploads are required.
-- The Firebase configuration matches your project.
+- Firebase configuration matches your project.
 
 Relevant configuration and rules files:
 
@@ -121,7 +129,7 @@ storage.rules
 npm run dev
 ```
 
-The application server starts at:
+The application is configured to run at:
 
 ```text
 http://localhost:3000
@@ -133,11 +141,13 @@ http://localhost:3000
 npm run build
 ```
 
-### 7. Run TypeScript checks
+### 7. Run project checks
 
 ```bash
 npm run lint
 ```
+
+---
 
 ## Project Structure
 
@@ -175,36 +185,79 @@ WAYPOINT/
 └── README.md
 ```
 
+---
+
 ## Security
 
-WAYPOINT uses Firebase Authentication and Firestore security rules to control access to platform data.
+Security and user privacy are important to WAYPOINT.
 
 - User roles distinguish students, businesses, and administrators.
-- Private account information should remain restricted.
-- Messaging data is accessible to conversation participants.
-- Public certificate verification should expose only the information required to verify a credential.
+- Private account information must remain restricted.
+- Messaging data should only be accessible to authorised conversation participants.
+- Public certificate verification should expose only the information necessary to verify a credential.
 - API secrets must remain server-side.
+- Firebase security rules must be reviewed before production deployment.
 
-Review the Firebase security rules before deploying changes to production.
-
-## Project Status
-
-WAYPOINT is under active development. Features, integrations, and workflows are being tested and improved.
-
-## Contributing
-
-Contributions, bug reports, and feature suggestions are welcome.
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Make your changes.
-4. Test your changes locally.
-5. Submit a pull request with a clear description.
-
-## Repository
-
-GitHub: https://github.com/rydencrexo-stack/Waypoint-
+For security concerns, please refer to [SECURITY.md](SECURITY.md).
 
 ---
 
-**WAYPOINT — Discover talent. Build experience. Create opportunities.**
+## Project Status
+
+WAYPOINT is under active development. Features, integrations, and workflows are continuously being developed, tested, and improved.
+
+Some features and integrations may still be in progress.
+
+---
+
+## Contributing
+
+We welcome contributions from developers, designers, testers, and documentation contributors.
+
+Whether you want to fix a bug, improve the interface, introduce a feature, or improve documentation, your contribution is appreciated.
+
+### How to Contribute
+
+1. Fork the repository.
+2. Clone your fork.
+3. Create a new feature or fix branch.
+4. Make your changes following the project's development guidelines.
+5. Test your changes locally.
+6. Commit and push your changes.
+7. Open a pull request against the original repository's `main` branch.
+
+For complete instructions, read **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+### Community Guidelines
+
+All contributors are expected to maintain a respectful, inclusive, and professional environment.
+
+Please read our **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** before participating.
+
+### Reporting Bugs and Requesting Features
+
+- Check existing GitHub issues before opening a new one.
+- Provide clear reproduction steps when reporting bugs.
+- Explain the problem and proposed solution when requesting features.
+
+---
+
+## Repository
+
+**GitHub:** [rydencrexo-stack/Waypoint-](https://github.com/rydencrexo-stack/Waypoint-)
+
+**Contribution Guidelines:** [CONTRIBUTING.md](CONTRIBUTING.md)
+
+**Code of Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+
+**Security Policy:** [SECURITY.md](SECURITY.md)
+
+---
+
+<p align="center">
+
+**WAYPOINT**
+
+*Discover talent. Build experience. Create opportunities.*
+
+</p>
